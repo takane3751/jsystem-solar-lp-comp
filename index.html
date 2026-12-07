@@ -570,6 +570,20 @@ footer .copyright{background:var(--grad);text-align:center;color:#fff;font-size:
 figure{margin:0 0 22px;border:1px solid var(--border-soft);border-radius:var(--radius);overflow:hidden;background:var(--gray-50)}
 figure img{width:100%}
 figcaption{padding:11px 16px;font-size:12.5px;color:var(--ink-soft);background:#fff;border-top:1px solid var(--border-soft);line-height:1.7}
+/* ---- 制度解説の図（2026-12 画像から差し替え。年号・断定表現を含めない） ---- */
+.cfig-body{display:grid;grid-template-columns:1fr 34px 1fr;gap:10px;align-items:center;padding:20px}
+.cfig-col{display:grid;gap:8px}
+.cfig-box{background:#fff;border:1px solid var(--border-soft);border-radius:8px;padding:10px 14px;line-height:1.6}
+.cfig-box small{display:block;font-size:11.5px;color:var(--ink-soft);letter-spacing:.04em}
+.cfig-box b{display:block;font-size:15px;color:var(--blue-900)}
+.cfig-box span{display:block;font-size:12.5px;color:var(--ink-soft)}
+.cfig-box p{margin:4px 0 0;font-size:13px;line-height:1.7;color:var(--ink)}
+.cfig-box.out{background:var(--blue-50);border-color:var(--blue-300)}
+.cfig-box.plan{border-style:dashed;border-color:var(--blue-700)}
+.cfig-box .cfig-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:11px;background:#FFF4E0;color:#8A5A00;border:1px solid #E8C27A;vertical-align:2px}
+.cfig-arrow{text-align:center;font-size:22px;color:var(--blue-700)}
+@media (max-width:640px){.cfig-body{grid-template-columns:1fr;padding:14px}.cfig-arrow{transform:rotate(90deg)}}
+
 .m-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:0 0 22px}
 .m-card{padding:20px 22px;background:var(--grad-soft);border:1px solid rgba(54,89,162,.18);border-radius:var(--radius)}
 .m-card b{display:block;font-size:16px;font-weight:700;margin-bottom:7px;color:var(--blue)}
@@ -1100,9 +1114,9 @@ html:has(body.has-ab){scroll-padding-top:calc(var(--hd) + 50px)}
     <div class="guide-grid sf-row">
       <button class="gd" data-modal="g1">
         <small>CHAPTER 01 ／ RULES</small>
-        <b>2026年、脱炭素ルールはどう変わるのか</b>
+        <b>脱炭素の制度変化による企業リスク</b>
         <p>GX-ETS、CBAM、GHGプロトコルScope 2改定。制度上の義務だけでなく、取引先からの情報要請や調達条件、投資判断への影響まで整理します。</p>
-        <span class="meta"><em>5トピック ／ 図解3点</em><span>その場で読む ＋</span></span>
+        <span class="meta"><em>5トピック ／ 図解2点</em><span>その場で読む ＋</span></span>
       </button>
       <button class="gd" data-modal="g2">
         <small>CHAPTER 02 ／ CHOICE</small>
@@ -1275,7 +1289,7 @@ html:has(body.has-ab){scroll-padding-top:calc(var(--hd) + 50px)}
      ============================================================ -->
 <div class="mask" id="g1">
   <div class="modal">
-    <div class="m-head"><div><small>CHAPTER 01 ／ RULES</small><b>2026年、脱炭素ルールはどう変わるのか</b></div><button class="m-close" aria-label="閉じる">✕</button></div>
+    <div class="m-head"><div><small>CHAPTER 01 ／ RULES</small><b>脱炭素の制度変化による企業リスク</b></div><button class="m-close" aria-label="閉じる">✕</button></div>
     <div class="m-body">
       <nav class="m-toc"><b>目次</b>
         <a href="#g1-overview">1. 環境部門だけのテーマではない</a>
@@ -1288,12 +1302,20 @@ html:has(body.has-ab){scroll-padding-top:calc(var(--hd) + 50px)}
         <div class="m-sec">
           <p class="kick">OVERVIEW</p>
           <h3 id="g1-overview">脱炭素は、環境部門だけのテーマではありません。</h3>
-          <p class="desc">国内制度、国際取引、排出量算定の変化が、企業経営に直接関わり始めています。</p>
-          <figure><img src="assets/ref-p02.jpg" alt="国内・グローバル・国境の3つのリスクが2026年に集中することを示す図"><figcaption>2026年に集中する3つのリスク（国内コスト／サプライチェーン／輸出）</figcaption></figure>
+          <p class="desc">企業の脱炭素に関わる3つの動きと、企業への影響を整理します。</p>
+          <figure class="cfig"><div class="cfig-body" role="img" aria-label="GX-ETS、CBAM、GHGプロトコルScope 2の3つの動きが、取引先からの情報要請や調達条件として企業に影響することを示す図">
+            <div class="cfig-col">
+              <div class="cfig-box"><small>国内制度</small><b>GX-ETS</b><span>排出量取引制度</span></div>
+              <div class="cfig-box"><small>国際取引</small><b>CBAM</b><span>炭素国境調整措置（EU）</span></div>
+              <div class="cfig-box"><small>排出量算定</small><b>GHGプロトコル Scope 2</b><span>改定案を検討中</span></div>
+            </div>
+            <div class="cfig-arrow" aria-hidden="true">→</div>
+            <div class="cfig-box out"><small>企業への影響</small><b>排出量データを把握し、説明できるか</b><p>取引先からの情報提供の要請、調達条件、投資判断に関わる可能性があります。</p></div>
+          </div><figcaption>脱炭素の制度変化による企業リスク</figcaption></figure>
           <div class="m-cards">
-            <div class="m-card"><b>国内制度｜GX-ETS</b><p>2026年度から本格稼働。対象企業には、排出目標や実績、排出枠の適切な管理が求められます。</p></div>
-            <div class="m-card"><b>国際取引｜CBAM</b><p>2026年1月から本格適用。対象品目をEUへ輸出する際、製品に含まれる排出量データが重要になります。</p></div>
-            <div class="m-card one"><b>排出量算定｜GHGプロトコル</b><p>Scope 2を含む基準の見直しが進んでおり、再エネ調達の証拠やデータの信頼性が重視されています。</p></div>
+            <div class="m-card"><b>国内制度｜GX-ETS</b><p>前年度までの3年度平均で、二酸化炭素の直接排出量が年10万トン以上の事業者が対象です。対象外の企業も、取引先から排出量の情報提供を求められる場合があります。</p></div>
+            <div class="m-card"><b>国際取引｜CBAM</b><p>EU側の対象輸入事業者が申告を行う制度です。対象品目を輸出する日本企業にも、取引先から製品の排出量データの提供を求められる場合があります。</p></div>
+            <div class="m-card one"><b>排出量算定｜GHGプロトコル</b><p>Scope 2について、電力を使用した時間帯と発電した時間帯を1時間単位で対応させる考え方が、改定案の一つとして検討されています。</p></div>
           </div>
           <p>影響は制度上の義務だけではありません。<strong>取引先からの情報要請や調達条件、投資判断にも及びます。</strong></p>
           <p class="note">※ 適用対象・時期・最終要件は各制度の公式情報をご確認ください。</p>
@@ -1301,34 +1323,37 @@ html:has(body.has-ab){scroll-padding-top:calc(var(--hd) + 50px)}
         <div class="m-sec">
           <p class="kick">GX-ETS</p>
           <h3 id="g1-gxets">CO₂排出量が、経営コストに直結する。</h3>
-          <p class="desc">国内の排出量取引制度が本格稼働し、排出量データの把握・説明が求められます。</p>
-          <figure><img src="assets/ref-p03.jpg" alt="2026年排出量取引制度の開始とCBAMの影響を示す図"><figcaption>CO₂がコストになる時代の幕開け（排出量取引制度／CBAM）</figcaption></figure>
+          <p class="desc">国内の排出量取引制度です。対象となる事業者には、排出量の把握と排出枠の管理が求められます。</p>
           <div class="m-cards">
-            <div class="m-card"><b>01 本格稼働の時期と対象</b><p>2026年度に本格稼働。3年度平均で年10万t-CO₂以上を排出する企業が対象です。</p></div>
+            <div class="m-card"><b>01 対象となる事業者</b><p>前年度までの3年度平均で、二酸化炭素の直接排出量が年10万トン以上の事業者が対象です。</p></div>
             <div class="m-card"><b>02 排出枠の管理</b><p>割当量と実績との差を管理し、不足する場合は排出枠の調達等が必要になります。</p></div>
           </div>
-          <p>排出枠を超過した場合、その差分を埋めるためのコストが発生します。<strong>CO₂が直接的な財務コストになる</strong>という点が、これまでの環境対策との決定的な違いです。</p>
+          <p>排出枠を超過した場合、その差分を埋めるためのコストが発生します。<strong>CO₂が直接的な財務コストになる</strong>という点が、これまでの環境対策との大きな違いです。対象外の企業も、取引先から排出量の情報提供を求められる場合があります。</p>
         </div>
         <div class="m-sec">
           <p class="kick">CBAM</p>
           <h3 id="g1-cbam">輸出企業には、国境を越えた炭素コストが。</h3>
           <p class="desc">EUの炭素国境調整措置（CBAM）は、対象品目の輸入に排出量データの申告を求めます。</p>
           <div class="m-cards">
-            <div class="m-card"><b>03 EUのCBAM</b><p>2026年本格適用。年50t超の対象品目を輸入するEU事業者に、認可・申告等を求めます。</p></div>
-            <div class="m-card"><b>04 日本企業への影響</b><p>EU向け対象製品では、製品に含まれる排出量データの提示が必要になります。</p></div>
+            <div class="m-card"><b>03 EUのCBAM</b><p>EU側の対象輸入事業者が申告を行う制度です。</p></div>
+            <div class="m-card"><b>04 日本企業への影響</b><p>対象品目を輸出する日本企業にも、取引先から製品の排出量データの提供を求められる場合があります。</p></div>
           </div>
-          <p>直接の名宛人はEU側の輸入事業者ですが、<strong>データを提供するのは製造元である日本企業です。</strong>サプライチェーン全体で排出量を説明できる体制が求められます。</p>
+          <p>申告を行うのはEU側の輸入事業者ですが、<strong>製品の排出量データは、取引先を通じて製造元に求められる場合があります。</strong>サプライチェーン全体で排出量を説明できる体制を整えておくと安心です。</p>
         </div>
         <div class="m-sec">
           <p class="kick">GHG PROTOCOL / SCOPE 2</p>
-          <h3 id="g1-ghg">証書購入だけでは、説明しきれない時代へ。</h3>
+          <h3 id="g1-ghg">電力を「いつ」使ったかまで、問われる可能性。</h3>
           <p class="desc">Scope 2の改定では、電力を「いつ・どこで」使い、どの電源と対応させるかが検討されています。</p>
-          <figure><img src="assets/ref-p04.jpg" alt="従来の年単位相殺から1時間単位のアワリーマッチングへの変化を示す図"><figcaption>従来のScope 2（年単位の相殺）と、改定案（1時間単位の同時同量／24-7 CFE）の比較</figcaption></figure>
+          <figure class="cfig"><div class="cfig-body" role="img" aria-label="Scope 2の現行の考え方（年単位で対応）と、検討中の改定案（1時間単位で対応）の比較">
+            <div class="cfig-box"><small>現行の考え方</small><b>年単位で対応</b><p>年間の使用電力量と、証書などで調達した再エネ量を年単位で対応させます。</p></div>
+            <div class="cfig-arrow" aria-hidden="true">→</div>
+            <div class="cfig-box plan"><small>改定案の一つ<span class="cfig-tag">検討中</span></small><b>1時間単位で対応</b><p>電力を使用した時間帯と発電した時間帯を、1時間単位で対応させる考え方です。</p></div>
+          </div><figcaption>GHGプロトコル Scope 2：現行の考え方と改定案（検討中・未確定）</figcaption></figure>
           <div class="m-cards">
-            <div class="m-card"><b>これまで</b><p>「夜間に使った電力」を「昼間に発電した証書」で年単位で相殺できました。FIT証書を購入すれば「再エネ100%」と主張できた状態です。</p></div>
-            <div class="m-card"><b>改定案</b><p>1時間ごとに、使った電力と同時間帯のクリーン電力を対応させる方向へ（アワリーマッチング）。</p></div>
+            <div class="m-card"><b>現行の考え方</b><p>年間の使用電力量と、証書などで調達した再エネ量を年単位で対応させます。</p></div>
+            <div class="m-card"><b>改定案（検討中）</b><p>電力を使用した時間帯と発電した時間帯を1時間単位で対応させる考え方が、改定案の一つとして検討されています。</p></div>
           </div>
-          <p>この変化が意味するのは、<strong>「証書を買う」だけの脱炭素が通用しにくくなる</strong>ということです。発電と消費が同じ場所・同じ時間で結びつくオンサイト自家消費は、この観点で説明しやすい構成になります。</p>
+          <p>改定案がこの方向で確定した場合、発電と消費が同じ場所・同じ時間で結びつく<strong>オンサイト自家消費は、説明しやすい構成</strong>になります。</p>
           <p class="note">※ Scope 2の改定内容は検討中です。最終基準の確定後、適用時期と要件をご確認ください。</p>
         </div>
         <div class="m-sec">
@@ -1342,7 +1367,7 @@ html:has(body.has-ab){scroll-padding-top:calc(var(--hd) + 50px)}
             <div class="m-card one"><b>記録</b><p>申請や算定、監査に必要な計測データと書類を継続して管理します。</p></div>
           </div>
           <p>証書やクレジットの利用可否は、<strong>契約内容、算定ルール、二重計上の有無</strong>を確認して判断します。J・システムは、この運用体制の構築まで支援します。</p>
-          <p class="src">参照：経済産業省｜排出量取引制度／GHG Protocol｜Scope 2 Guidance・Update Process／European Commission｜CBAM<br>本内容は2026年8月時点で公開されている情報をもとに作成しています。</p>
+          <p class="src">制度の確認先：<a href="https://www.meti.go.jp/policy/energy_environment/global_warming/ets.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">経済産業省｜排出量取引制度（GX-ETS）</a>／<a href="https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-definitive-regime_en" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">European Commission｜CBAM</a>／<a href="https://ghgprotocol.org/blog/scope-2-market-based-method-update-2025-2026-public-consultation-current-status" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">GHG Protocol｜Scope 2 改定状況</a><br>制度の適用可否・公募状況は、ご提案時に最新の公式情報を確認します。</p>
         </div>
       </div>
     </div>
@@ -1550,7 +1575,7 @@ html:has(body.has-ab){scroll-padding-top:calc(var(--hd) + 50px)}
             <div class="m-card one"><b>うる｜売電・集約</b><p>余剰電力の高値買取事業者とのマッチングを支援します。</p></div>
           </div>
           <p><strong>価格だけでなく、契約条件、時間帯、設備上の制約も比べて判断します。</strong></p>
-          <p class="src">参照：資源エネルギー庁｜再生可能エネルギー情報／環境省｜令和8年度 脱炭素化支援事業／中小企業庁｜中小企業経営強化税制・中小企業投資促進税制／経済産業省｜J-クレジット制度／J-クレジット制度 公式サイト<br>本内容は2026年8月時点で公開されている情報をもとに作成しています。</p>
+          <p class="src">参照：資源エネルギー庁｜再生可能エネルギー情報／環境省｜脱炭素化に関する補助事業（公式案内）／中小企業庁｜中小企業経営強化税制・中小企業投資促進税制／経済産業省｜J-クレジット制度／J-クレジット制度 公式サイト<br>制度の適用可否・公募状況は、ご提案時に最新の公式情報を確認します。</p>
         </div>
       </div>
     </div>

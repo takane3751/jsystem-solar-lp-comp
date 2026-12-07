@@ -151,6 +151,20 @@ main{padding:0 0 120px}
 figure{margin:0 0 28px;border:1px solid var(--border-soft);border-radius:var(--radius);overflow:hidden;background:var(--gray-50)}
 figure img{width:100%}
 figcaption{padding:14px 19px;font-size:14.5px;color:var(--ink-soft);background:#fff;border-top:1px solid var(--border-soft);line-height:1.75}
+/* ---- 制度解説の図（2026-12 画像から差し替え。年号・断定表現を含めない） ---- */
+.cfig-body{display:grid;grid-template-columns:1fr 34px 1fr;gap:10px;align-items:center;padding:20px}
+.cfig-col{display:grid;gap:8px}
+.cfig-box{background:#fff;border:1px solid var(--border-soft);border-radius:8px;padding:10px 14px;line-height:1.6}
+.cfig-box small{display:block;font-size:11.5px;color:var(--ink-soft);letter-spacing:.04em}
+.cfig-box b{display:block;font-size:15px;color:var(--blue-900)}
+.cfig-box span{display:block;font-size:12.5px;color:var(--ink-soft)}
+.cfig-box p{margin:4px 0 0;font-size:13px;line-height:1.7;color:var(--ink)}
+.cfig-box.out{background:var(--blue-50);border-color:var(--blue-300)}
+.cfig-box.plan{border-style:dashed;border-color:var(--blue-700)}
+.cfig-box .cfig-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;font-size:11px;background:#FFF4E0;color:#8A5A00;border:1px solid #E8C27A;vertical-align:2px}
+.cfig-arrow{text-align:center;font-size:22px;color:var(--blue-700)}
+@media (max-width:640px){.cfig-body{grid-template-columns:1fr;padding:14px}.cfig-arrow{transform:rotate(90deg)}}
+
 .flowline{display:flex;flex-wrap:wrap;align-items:center;gap:11px;margin:0 0 26px}
 .flowline span{padding:14px 22px;background:var(--blue-50);border:1px solid var(--blue-100);border-radius:10px;font-size:16px;font-weight:700;color:var(--blue-700)}
 .flowline i{font-style:normal;color:var(--blue-300);font-weight:900;font-size:19px}
@@ -366,7 +380,7 @@ figcaption{padding:14px 19px;font-size:14.5px;color:var(--ink-soft);background:#
       <section class="blk cover" id="cover">
         <div class="logo"><img src="assets/logo.png" alt="J・SYSTEM｜Jシステム株式会社"></div>
         <p class="to"><span id="coName">◯◯◯◯</span> 御中<small>産業用太陽光発電システム ご提案資料</small></p>
-        <h1>2026年、太陽光を<br>利益に変える経営戦略。</h1>
+        <h1>太陽光を<br>利益に変える経営戦略</h1>
         <dl>
           <div><dt>ご提案日</dt><dd><span id="coDate">—</span></dd></div>
           <div><dt>担当</dt><dd><span id="coStaff">—</span></dd></div>
@@ -433,24 +447,36 @@ figcaption{padding:14px 19px;font-size:14.5px;color:var(--ink-soft);background:#
       <section class="blk" id="s2">
         <span class="blk-no">02</span>
         <h2>制度の詳細</h2>
-        <p class="lead">2026年に集中する3つの制度変化と、御社への影響を整理します。</p>
+        <p class="lead">企業の脱炭素に関わる3つの動きと、御社への影響を整理します。</p>
 
-        <figure><img src="assets/ref-p02.jpg" alt="国内コスト・サプライチェーン・輸出の3つのリスクが2026年に集中することを示す図"><figcaption>2026年に集中する3つのリスク</figcaption></figure>
+        <figure class="cfig"><div class="cfig-body" role="img" aria-label="GX-ETS、CBAM、GHGプロトコルScope 2の3つの動きが、取引先からの情報要請や調達条件として企業に影響することを示す図">
+            <div class="cfig-col">
+              <div class="cfig-box"><small>国内制度</small><b>GX-ETS</b><span>排出量取引制度</span></div>
+              <div class="cfig-box"><small>国際取引</small><b>CBAM</b><span>炭素国境調整措置（EU）</span></div>
+              <div class="cfig-box"><small>排出量算定</small><b>GHGプロトコル Scope 2</b><span>改定案を検討中</span></div>
+            </div>
+            <div class="cfig-arrow" aria-hidden="true">→</div>
+            <div class="cfig-box out"><small>企業への影響</small><b>排出量データを把握し、説明できるか</b><p>取引先からの情報提供の要請、調達条件、投資判断に関わる可能性があります。</p></div>
+          </div><figcaption>脱炭素の制度変化による企業リスク</figcaption></figure>
 
         <h3>① GX-ETS（排出量取引制度）</h3>
-        <p>2026年度から本格稼働します。初期は<strong>3年度平均で年10万t-CO₂以上</strong>を排出する企業が対象です。割当量と実績の差を管理し、不足する場合は排出枠の調達等が必要になります。</p>
+        <p>前年度までの3年度平均で、<strong>二酸化炭素の直接排出量が年10万トン以上</strong>の事業者が対象です。割当量と実績の差を管理し、不足する場合は排出枠の調達等が必要になります。<strong>対象外の企業も、取引先から排出量の情報提供を求められる場合があります。</strong></p>
         <div class="cards">
           <div class="card"><b>直接の影響</b><p>対象企業では、排出枠の超過分が直接的な財務コストになります。</p></div>
           <div class="card"><b>間接の影響</b><p>対象外の企業でも、取引先からの情報要請や調達条件として排出量の説明を求められます。</p></div>
         </div>
 
         <h3>② CBAM（炭素国境調整措置）</h3>
-        <p>2026年本格適用。年50t超の対象品目を輸入するEU事業者に、認可・申告等を求める制度です。<strong>日本企業には、EU向け対象製品に含まれる排出量データの提示が求められます。</strong></p>
+        <p>EU側の対象輸入事業者が申告を行う制度です。<strong>対象品目を輸出する日本企業にも、取引先から製品の排出量データの提供を求められる場合があります。</strong></p>
 
         <h3>③ GHGプロトコル Scope 2 の改定</h3>
-        <figure><img src="assets/ref-p04.jpg" alt="年単位の相殺から1時間単位のアワリーマッチングへの変化"><figcaption>従来のScope 2（年単位の相殺）と改定案（1時間単位の同時同量）</figcaption></figure>
-        <p>これまでは「夜間に使った電力」を「昼間に発電した証書」で年単位で相殺できました。改定案では<strong>1時間ごとに、使った電力と同時間帯のクリーン電力を対応させる方向</strong>が検討されています。</p>
-        <p>この変化により、証書購入だけの脱炭素は説明しにくくなります。発電と消費が同じ場所・同じ時間で結びつく<strong>オンサイト自家消費は、この観点で最も説明しやすい構成</strong>です。</p>
+        <figure class="cfig"><div class="cfig-body" role="img" aria-label="Scope 2の現行の考え方（年単位で対応）と、検討中の改定案（1時間単位で対応）の比較">
+            <div class="cfig-box"><small>現行の考え方</small><b>年単位で対応</b><p>年間の使用電力量と、証書などで調達した再エネ量を年単位で対応させます。</p></div>
+            <div class="cfig-arrow" aria-hidden="true">→</div>
+            <div class="cfig-box plan"><small>改定案の一つ<span class="cfig-tag">検討中</span></small><b>1時間単位で対応</b><p>電力を使用した時間帯と発電した時間帯を、1時間単位で対応させる考え方です。</p></div>
+          </div><figcaption>GHGプロトコル Scope 2：現行の考え方と改定案（検討中・未確定）</figcaption></figure>
+        <p>現行は、年間の使用電力量と、証書などで調達した再エネ量を年単位で対応させる考え方です。改定案の一つとして、<strong>電力を使用した時間帯と発電した時間帯を1時間単位で対応させる考え方</strong>が検討されています。</p>
+        <p>改定案がこの方向で確定した場合、発電と消費が同じ場所・同じ時間で結びつく<strong>オンサイト自家消費は、説明しやすい構成</strong>です。</p>
         <p class="note">※ Scope 2の改定内容は検討中です。最終基準の確定後、適用時期と要件を確認します。適用対象・時期・最終要件は各制度の公式情報をご確認ください。</p>
 
         <h3>制度が変わっても対応できる状態にしておく</h3>
@@ -695,8 +721,9 @@ figcaption{padding:14px 19px;font-size:14.5px;color:var(--ink-soft);background:#
           <div class="cc"><dt>お問い合わせフォーム</dt><dd style="font-size:16px">jsystem.info/contact/</dd></div>
         </dl>
         <p style="margin:32px 0 0;font-size:15px;color:#A9C3DC;line-height:1.9">
-          本資料は2026年8月時点で公開されている情報をもとに作成しています。<br>
-          参照：経済産業省｜排出量取引制度／GHG Protocol｜Scope 2 Guidance・Update Process／European Commission｜CBAM／資源エネルギー庁｜再生可能エネルギー情報／環境省｜令和8年度 脱炭素化支援事業／中小企業庁｜中小企業経営強化税制・中小企業投資促進税制／経済産業省｜J-クレジット制度
+          制度の適用可否・公募状況は、ご提案時に最新の公式情報を確認します。<br>
+          制度の確認先：<a href="https://www.meti.go.jp/policy/energy_environment/global_warming/ets.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">経済産業省｜排出量取引制度（GX-ETS）</a>／<a href="https://taxation-customs.ec.europa.eu/carbon-border-adjustment-mechanism/cbam-definitive-regime_en" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">European Commission｜CBAM</a>／<a href="https://ghgprotocol.org/blog/scope-2-market-based-method-update-2025-2026-public-consultation-current-status" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">GHG Protocol｜Scope 2 改定状況</a><br>
+          参照：資源エネルギー庁｜再生可能エネルギー情報／環境省｜脱炭素化に関する補助事業（公式案内）／中小企業庁｜中小企業経営強化税制・中小企業投資促進税制／経済産業省｜J-クレジット制度
         </p>
       </section>
 
