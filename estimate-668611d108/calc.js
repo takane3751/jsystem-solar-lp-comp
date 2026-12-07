@@ -46,6 +46,16 @@
     { key: 'puCostHigh', group: 'ポリウレア', label: '施工費（上限）', unit: '円/㎡', value: 15000, status: 'temp', note: '★' },
     { key: 'reinstallCost', group: 'ポリウレア', label: '屋根改修時のパネル脱着・再設置費（参考）', unit: '円/kW', value: 30000, status: 'temp',
       note: 'ポリウレアで避けられる可能性がある費用。収支には入れず参考として表示' },
+    // ---- 導入方式（PPA・リース）
+    { key: 'ppaPrice', group: '導入方式', label: 'PPAの電気料金単価', unit: '円/kWh', value: 15, status: 'temp',
+      note: '★PPA事業者の提示単価に差し替え。PPAは太陽光の部分だけが対象（Ai-Glies・ポリウレアは購入）' },
+    { key: 'ppaYears', group: '導入方式', label: 'PPAの契約期間', unit: '年', value: 20, status: 'temp',
+      note: '期間中は事業者が保守・パワコン交換を負担し、終了後は無償で譲り受ける想定' },
+    { key: 'leaseRate', group: '導入方式', label: 'リースの月額料率', unit: '%/月（設備費に対して）', value: 1.0, status: 'temp',
+      note: '★リース会社の料率に差し替え。設備一式（太陽光・Ai-Glies・ポリウレア）が対象' },
+    { key: 'leaseYears', group: '導入方式', label: 'リース期間', unit: '年', value: 10, status: 'temp', note: '' },
+    { key: 'releaseMonths', group: '導入方式', label: '再リース料（年額）', unit: 'か月分', value: 1, status: 'temp',
+      note: 'リース期間終了後に払う年額を「月額リース料の何か月分」で表す' },
     // ---- 共通
     { key: 'years', group: '共通', label: '評価期間', unit: '年', value: 20, status: 'temp', note: '' },
     { key: 'co2', group: '共通', label: 'CO₂排出係数', unit: 'kg-CO₂/kWh', value: 0.4, status: 'model', note: '提案資料のCO₂削減量（88t）から逆算。電力会社の係数に差し替え' },
@@ -146,8 +156,51 @@
       };
     }
 
+    /* 導入方式ごとの収支（標準ケースで計算）
+     *   buy   … 購入（自己所有）。one() の結果そのまま
+     *   ppa   … 太陽光の部分だけ PPA（初期費用0・使った分だけ PPA 単価を払う・保守とパワコン交換は事業者）。
+     *            Ai-Glies・ポリウレアは購入。契約期間後は無償譲渡され、保守は自社
+     *   lease … 設備一式をリース（初期費用0・月額＝設備費の中央値×料率）。補助金は使わない前提。保守は自社 */
+    function methods(cb, r) {
+      const out = { buy: { init: [Math.max(0, r.initLow - r.subsidy), Math.max(0, r.initHigh - r.subsidy)], net1: r.save - r.running,
+        cum: [r.cumLow, r.cumHigh], payback: [r.paybackLow, r.paybackHigh] } };
+      const g = t => Math.pow(1 + esc, t), d = t => Math.pow(1 - deg, t);
+      if (cb.pv) {
+        const pY = Math.round(S('ppaYears')), pP = S('ppaPrice');
+        const aiInitL = (cb.ai ? units * S('aiCostLow') : 0) + (cb.pu ? pvArea * S('puCostLow') : 0);
+        const aiInitH = (cb.ai ? units * S('aiCostHigh') : 0) + (cb.pu ? pvArea * S('puCostHigh') : 0);
+        const aiRun = cb.ai ? units * S('aiRunning') : 0;
+        let cum = 0, net1 = null;
+        for (let t = 0; t < yrs; t++) {
+          const selfT = r.self * d(t);
+          const pvPart = t < pY ? selfT * (energyPrice * g(t) - pP) : selfT * energyPrice * g(t) + r.surplus * d(t) * S('surplusPrice') - pvKw * S('pvOM');
+          const y = pvPart + (r.saveAiUse + r.saveAiDem) * g(t) - aiRun;
+          if (t === 0) net1 = y;
+          cum += y;
+        }
+        if (S('pcsYear') > pY && S('pcsYear') <= yrs) cum -= pvKw * S('pcsCost');
+        out.ppa = { init: [aiInitL, aiInitH], net1, cum: [cum - aiInitH, cum - aiInitL], years: pY, price: pP,
+          payback: net1 > 0 ? [aiInitL / net1, aiInitH / net1] : [null, null], unitGap: energyPrice - pP, pay: r.self * pP };
+      }
+      {
+        const lY = Math.round(S('leaseYears')), mid = (r.initLow + r.initHigh) / 2;
+        const monthly = mid * S('leaseRate') / 100, annual = monthly * 12, re = monthly * S('releaseMonths');
+        let cum = 0, net1 = null;
+        for (let t = 0; t < yrs; t++) {
+          const save = r.savePv * d(t) * g(t) + (r.saveAiUse + r.saveAiDem) * g(t);
+          const y = save - r.running - (t < lY ? annual : re);
+          if (t === 0) net1 = y;
+          cum += y;
+        }
+        cum -= r.pcs;
+        out.lease = { init: [0, 0], net1, cum: [cum, cum], monthly, annual, years: lY, release: re, base: mid };
+      }
+      return out;
+    }
+
     const combos = COMBOS.map(cb => {
       const r = { ...cb, std: one(cb, 'std') };
+      r.methods = methods(cb, r.std);
       if (cb.ai) { r.low = one(cb, 'low'); r.high = one(cb, 'high'); }
       r.available = !(cb.pv && !pvKw) && !(cb.ai && !units);
       return r;

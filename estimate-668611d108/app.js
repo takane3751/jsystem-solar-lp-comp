@@ -77,6 +77,9 @@
       annualKwh: '', annualBill: '', contractKw: '', baseRate: '', voltage: '不明', pattern: 'weekday',
       roofType: '', roofArea: '', roofAge: '', roofCond: '不明', pvKw: '',
       acUnits: '', acShare: '', aiDemandKw: '', interests: [], subsidy: '', docs: {}, memo: '', customerNote: '', selCombo: 'all',
+      mode: '', chapter: 0, selMethod: 'buy', attendees: '', decider: '', issues: [], trigger: '', wantTiming: '', decisionFlow: '',
+      emissionReq: '', subsidyIntent: '', wantMethod: '', recMethod: '', recReason: '', compQuote: '', compKw: '', compPrice: '',
+      docSend: '', quoteMeetDate: '', unknown: [], homework: '',
     }, extra || {});
   }
 
@@ -111,7 +114,7 @@
         ${rows.map(c => {
           const r = J.calc(c, SETTINGS); let best = '';
           if (r.ready) { const av = r.combos.filter(x => x.available); if (av.length) { const m = av.reduce((a, b) => a.std.save > b.std.save ? a : b); best = man0(m.std.save) + '万円 <small class="mini">' + esc(m.name) + '</small>'; } }
-          return `<tr class="go" data-id="${c.id}"><td><b>${esc(c.company || '（会社名未入力）')}</b><br><span class="mini">${esc(c.person)}${c.staff ? ' ／ 担当 ' + esc(c.staff) : ''}</span></td>
+          return `<tr class="go" data-id="${c.id}"><td><b>${esc(c.company || '（会社名未入力）')}</b>${c.mode ? ` <span class="badge">${c.mode} ${MODES[c.mode].name}</span>` : ''}<br><span class="mini">${esc(c.person)}${c.staff ? ' ／ 担当 ' + esc(c.staff) : ''}</span></td>
           <td class="hide-sm">${esc(c.channel)}</td><td><span class="badge ${c.status === '受注' ? 'ok' : 'blue'}">${esc(c.status)}</span></td>
           <td class="hide-sm">${fmtDate(c.nextDate || c.surveyDate)}</td><td class="num">${best || '<span class="mini">入力待ち</span>'}</td><td class="hide-sm mini">${fmtDate(c.updatedAt)}</td></tr>`;
         }).join('')}</tbody></table>` : `<div class="card empty">${all.length ? '条件に合う案件がありません' : 'まだ案件がありません。「＋ 新しい案件」から作成してください。'}</div>`;
@@ -122,7 +125,7 @@
     document.getElementById('fs').onchange = draw;
     document.getElementById('bNew').onclick = async () => { const c = newCase(); await Store.save(c); location.hash = '#/c/' + c.id; };
     document.getElementById('bSample').onclick = async () => {
-      const c = newCase({ company: 'サンプル：モデル店舗（提案資料の試算条件）', person: '', channel: 'Web面談', building: '店舗', pattern: 'daily',
+      const c = newCase({ mode: 'A', company: 'サンプル：モデル店舗（提案資料の試算条件）', person: '', channel: 'Web面談', building: '店舗', pattern: 'daily',
         annualKwh: '500000', annualBill: '18980000', contractKw: '300', voltage: '高圧', roofType: '折板屋根', roofArea: '1500', roofCond: '一部に傷み',
         acUnits: '10', aiDemandKw: '20', interests: ['太陽光', 'Ai-Glies（空調制御）', 'ポリウレア（屋根）'],
         memo: '提案資料「AiGlies+太陽光_提案書」のモデル店舗（年間500MWh・空調45%・屋根1,500㎡）を再現するためのサンプル。電気料金は単価25円/kWh＋基本料金になるよう逆算した値' });
@@ -145,122 +148,258 @@
     };
   }
 
-  // ------------------------------------------------------------ 案件編集
+  // ------------------------------------------------------------ 入力項目（3つのモードで共通）
+  const DECIDER = ['', '同席している', '同席していない（後日共有）', '不明'];
+  const ISSUES = ['電気代の上昇', '屋根の傷み・雨漏り', '脱炭素・取引先からの要請', '補助金を使いたい', '停電・災害への備え', '空調の効き・快適性'];
+  const TIMING = ['', '半年以内', '1年以内', '1〜2年', '未定'];
+  const WANT_METHOD = ['', '購入（自己所有）', 'PPA', 'リース', '比較して決めたい', '未定'];
+  const REC_METHOD = ['', '購入（自己所有）', 'オンサイトPPA', 'リース', '比較検討中'];
+  const YNU = ['', 'あり', 'なし', '不明'];
+  const SUB_INT = ['', '使いたい', 'こだわらない', '不明'];
+  const DOC_SEND = ['', 'メール', '郵送', '面談時に画面で共有', '未定'];
+  const UNKNOWN = ['年間の使用電力量', '年間の電気料金', '契約電力', '稼働時間帯', '屋根の面積', '屋根の種類・状態', '室外機の台数'];
+  const METHOD_LABEL = { buy: '購入', ppa: 'PPA', lease: 'リース' };
+
+  const FIELDS = {
+    company: ['会社名', { w2: 1, ph: '株式会社〇〇' }],
+    person: ['ご担当者', { ph: '〇〇様' }],
+    building: ['建物の種類', { select: ['', '工場', '倉庫', '店舗', '事業所・社屋', 'その他'] }],
+    tel: ['電話番号', { type: 'tel' }],
+    email: ['メール', { type: 'email' }],
+    address: ['所在地', { w2: 1, ph: '都道府県・市区町村' }],
+    channel: ['ヒアリングの経路', { select: CHANNELS, internal: 1 }],
+    staff: ['J・システム担当', { ph: '担当者名' }],
+    meetDate: ['ヒアリング日', { type: 'date' }],
+    nextDate: ['次回の予定（Web面談など）', { type: 'date', internal: 1 }],
+    attendees: ['本日の参加者', { w2: 1, ph: '例：総務部 〇〇様、工場長 〇〇様' }],
+    decider: ['決裁者の同席', { select: DECIDER }],
+    annualKwh: ['年間の使用電力量', { unit: 'kWh/年', req: 1, ph: '例 500000', help: '請求書12か月分の合計。わからなければ「月平均×12」でも可' }],
+    annualBill: ['年間の電気料金', { unit: '円/年', req: 1, ph: '例 18000000', help: '税込の請求額の合計' }],
+    contractKw: ['契約電力', { unit: 'kW', ph: '例 300', help: '請求書に記載。入れると基本料金と従量料金を分けて計算します' }],
+    voltage: ['受電の種類', { select: VOLT }],
+    pattern: ['稼働時間帯', { select: J.PATTERN_OPTIONS.map(p => [p.key, p.label]), w2: 1, help: '発電する昼間にどれだけ電気を使うかの目安になります' }],
+    baseRate: ['基本料金単価（わかれば）', { unit: '円/kW・月', help: '空欄なら係数設定の値を使います' }],
+    roofType: ['屋根の種類', { select: ['', ...ROOFS] }],
+    roofArea: ['設置できそうな屋根面積', { unit: '㎡', req: 1, ph: '例 1500', help: '図面か航空写真でおおよそ。影になる部分は除く' }],
+    roofAge: ['築年数', { unit: '年' }],
+    roofCond: ['屋根の状態', { select: ROOF_COND }],
+    pvKw: ['太陽光の容量（指定する場合）', { unit: 'kW', help: '空欄なら屋根面積と使用量から自動で決めます', w2: 1 }],
+    acUnits: ['業務用エアコンの室外機の台数', { unit: '台', req: 1, help: 'Ai-Gliesを含む組み合わせの計算に必要' }],
+    acShare: ['空調が電力に占める割合', { unit: '%', help: '空欄なら係数設定の標準値' }],
+    aiDemandKw: ['デマンド削減の見込み（指定する場合）', { unit: 'kW', w2: 1, help: '空欄なら台数から計算（係数設定）' }],
+    issues: ['いまのお困りごと・課題', { chips: ISSUES }],
+    trigger: ['検討のきっかけ', { w2: 1, ph: '例：電気代が前年より2割上がった、屋根の改修を検討中' }],
+    wantTiming: ['希望する導入時期', { select: TIMING }],
+    decisionFlow: ['社内の検討体制・決裁の流れ', { area: 1, w2: 1, ph: '例：総務で比較 → 役員会（毎月第2週）で決定' }],
+    emissionReq: ['取引先からの排出量の要請', { select: YNU }],
+    subsidyIntent: ['補助金を使う意向', { select: SUB_INT }],
+    subsidy: ['補助金・税制の想定額（わかる場合）', { unit: '円', w2: 1, help: '太陽光を含む組み合わせの初期費用から差し引きます（購入・PPAの場合）。適用要件は個別に確認' }],
+    wantMethod: ['お客様の希望する導入方式', { select: WANT_METHOD }],
+    recMethod: ['推奨する方式', { select: REC_METHOD }],
+    recReason: ['推奨の理由', { area: 1, w2: 1 }],
+    compQuote: ['他社の見積り・提案', { select: YNU }],
+    compKw: ['他社の容量', { unit: 'kW' }],
+    compPrice: ['他社の金額', { unit: '円', w2: 1 }],
+    interests: ['ご関心のある内容', { chips: INTERESTS }],
+    customerNote: ['お客様へのコメント（概算書に載ります）', { area: 1, w2: 1 }],
+    docs: ['ご用意いただく資料（受け取ったらチェック）', { docs: 1 }],
+    docSend: ['資料の送付方法', { select: DOC_SEND }],
+    surveyDate: ['現地調査の日程', { type: 'date' }],
+    quoteMeetDate: ['お見積りを提示するWeb面談の日程', { type: 'date' }],
+    memo: ['社内メモ（お客様には表示されません）', { area: 1, w2: 1, internal: 1 }],
+    unknown: ['聞き取れなかった項目（次回の宿題）', { chips: UNKNOWN }],
+    homework: ['次回までの宿題・確認事項', { area: 1, w2: 1 }],
+  };
+
   const F = (k, label, o = {}) => {
     const req = o.req ? '<span class="req">概算に必須</span>' : '';
-    const cls = 'f' + (o.w2 ? ' w2' : '');
+    const cls = 'f' + (o.w2 || o.chips || o.docs ? ' w2' : '') + (o.internal ? ' hide-share' : '');
     let input;
-    if (o.select) input = `<select data-f="${k}">${o.select.map(v => Array.isArray(v) ? `<option value="${v[0]}">${esc(v[1])}</option>` : `<option>${esc(v)}</option>`).join('')}</select>`;
+    if (o.chips) input = `<div class="chips">${o.chips.map(v => `<label><input type="checkbox" data-arr="${k}" value="${esc(v)}">${esc(v)}</label>`).join('')}</div>`;
+    else if (o.docs) input = `<div class="checks">${DOCS.map(([d, l]) => `<label><input type="checkbox" data-doc="${d}">${esc(l)}</label>`).join('')}</div>`;
+    else if (o.select) input = `<select data-f="${k}">${o.select.map(v => Array.isArray(v) ? `<option value="${v[0]}">${esc(v[1])}</option>` : `<option>${esc(v)}</option>`).join('')}</select>`;
     else if (o.area) input = `<textarea data-f="${k}" placeholder="${esc(o.ph || '')}"></textarea>`;
     else if (o.unit) input = `<div class="u"><input data-f="${k}" inputmode="decimal" placeholder="${esc(o.ph || '')}"><span>${esc(o.unit)}</span></div>`;
     else input = `<input data-f="${k}" type="${o.type || 'text'}" placeholder="${esc(o.ph || '')}">`;
-    return `<div class="${cls}${o.cls ? ' ' + o.cls : ''}"><label>${esc(label)}${req}</label>${input}${o.help ? `<small>${o.help}</small>` : ''}</div>`;
+    return `<div class="${cls}"><label>${esc(label)}${req}</label>${input}${o.help ? `<small>${o.help}</small>` : ''}</div>`;
   };
+  const FX = k => F(k, FIELDS[k][0], FIELDS[k][1]);
+  const FS = (...ks) => `<div class="fs">${ks.filter(Boolean).map(FX).join('')}</div>`;
+  const DEF_VAL = { pattern: 'weekday', voltage: '不明', roofCond: '不明' };
+  const hasVal = (c, k) => { const v = c[k]; if (DEF_VAL[k] && v === DEF_VAL[k]) return false; if (k === 'docs') return Object.values(c.docs || {}).some(Boolean); return Array.isArray(v) ? v.length > 0 : !!String(v ?? '').trim(); };
 
+  // ------------------------------------------------------------ 案件：進め方を選ぶ
+  const MODES = {
+    A: { name: '説明しながら聞く', sub: '提案モード', time: '45〜60分', desc: '章ごとに説明（図・文章）を出し、その話題の数字や状況をその場で聞きます。説明の量は「全文／要点だけ／閉じる」で切り替え。初回のWeb面談に。' },
+    B: { name: '数字だけ聞く', sub: 'クイックモード', time: '15〜30分', desc: '説明は出さず、概算に必要な数字を上から順に聞きます。請求書を事前にもらっている、数字を重視するお客様に。' },
+    C: { name: 'あとから記録', sub: '記録モード', time: '—', desc: '対面・電話・紹介で聞いてきた内容を後から入力します。わからない項目は「宿題」に。概算は次回のWeb面談で提示するか、概算書をメールで送ります。' },
+  };
+  const TYPES = [
+    ['① 情報収集の段階（太陽光をよく知らない）', 'フォームの相談内容が漠然としている', 'A（全文）', '初回Web面談 45〜60分。結果は代表的な2〜3通りを中心に説明'],
+    ['② 電気代に困っている・数字を重視（総務・経理）', '「いくら下がるか知りたい」', 'B ＋ 2章だけ説明', '請求書を事前にもらい、30分で概算まで'],
+    ['③ 他社の見積りを持っている', '「他社でも見積りを取っている」', 'A（要点だけ）で3・4章を厚く', 'Ai-Glies・ポリウレアとの組み合わせで差別化。他社の容量・金額も聞く'],
+    ['④ 屋根の傷み・雨漏りが気になる', '屋根の相談から始まる', 'A（3章から始める）', 'ポリウレアを入口に、太陽光との一体施工の概算へ'],
+    ['⑤ 社長・決裁者が同席', '参加者に決裁者がいる', 'A（要点だけ）＋5・6章', '取引先からの要請・投資回収・導入方式を厚く'],
+    ['⑥ 対面・紹介・電話で話を聞いてきた', '営業が訪問先で聞いた', 'C', '後入力 → 概算書をメール → 見積り前のWeb面談で説明'],
+    ['⑦ 2回目の面談（正式見積りの提示）', '現地調査が済んでいる', '7章（概算結果）＋正式見積書', '概算からの差（容量・単価・工法）を説明'],
+  ];
+
+  function viewStart(c) {
+    $app.className = '';
+    $app.innerHTML = `
+      <div class="case-head"><a class="btn sm" href="#/">← 一覧</a><h1>進め方を選ぶ</h1></div>
+      <p class="note" style="margin-top:-6px">どれを選んでも<b>同じ案件</b>に記録され、<b>同じ概算</b>が出ます。面談の途中でも上部のボタンで切り替えられます。</p>
+      <div class="mpick">${Object.entries(MODES).map(([k, m]) => `<button class="mcard" data-pick="${k}"><span class="mk">${k}</span><b>${m.name}</b><small class="mini">${m.sub}・目安 ${m.time}</small><span>${m.desc}</span></button>`).join('')}</div>
+      <div class="card"><h2>お客様のタイプ別の使い分け</h2><div class="tscroll"><table class="mtbl"><thead><tr><th>お客様のタイプ</th><th>見分け方</th><th>使うモード</th><th>面談の組み立て</th></tr></thead><tbody>
+        ${TYPES.map(r => `<tr>${r.map((v, i) => `<td>${i === 2 ? '<b>' + esc(v) + '</b>' : esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+    $app.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
+      c.mode = b.dataset.pick;
+      if (c.mode === 'C' && c.channel === 'Web面談') c.channel = '対面（口頭で聞き取り）';
+      await Store.save(c); renderCase(c);
+    });
+  }
+
+  // ------------------------------------------------------------ 案件：画面
   async function viewCase(id) {
     setNav('');
     const c = await Store.get(id);
     if (!c) { $app.innerHTML = '<div class="card empty">案件が見つかりません。<a href="#/">一覧へ戻る</a></div>'; return; }
+    if (c.mode === undefined) c.mode = 'B';   // モード導入前の案件
+    renderCase(c);
+  }
+
+  function renderCase(c) {
+    if (!c.mode) return viewStart(c);
     const share = sessionStorage.getItem('share') === '1';
     $app.className = share ? 'share' : '';
-    $app.innerHTML = `
+    const head = `
       <div class="case-head">
         <a class="btn sm hide-share" href="#/">← 一覧</a>
         <h1 id="ttl"></h1>
         <select data-f="status" class="badge blue hide-share" style="padding:4px 10px">${STATUSES.map(s => `<option>${s}</option>`).join('')}</select>
         <span class="saved hide-share" id="saved"></span>
         <span class="sp"></span>
+        <div class="seg hide-share" title="進め方の切り替え">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" class="${c.mode === k ? 'on' : ''}">${k} ${m.name}</button>`).join('')}</div>
         <button class="btn sm" id="bShare">${share ? '社内表示に戻す' : '画面共有モード'}</button>
         <a class="btn sm pri" href="#/p/${c.id}">お客様用の概算書（PDF）</a>
         <button class="btn sm hide-share" id="bDup">複製</button>
         <button class="btn sm danger hide-share" id="bDel">削除</button>
       </div>
-      ${share ? '<div class="alert info no-print">画面共有モード：社内向けの項目（ステータス・社内メモ・経路など）を隠しています。</div>' : ''}
+      ${share ? '<div class="alert info no-print">画面共有モード：社内向けの項目（ステータス・社内メモ・聞き方の例など）を隠しています。</div>' : ''}`;
+    $app.innerHTML = head + (c.mode === 'A' ? bodyA(c) : bodyBC(c));
+    bindCase(c);
+    drawRes(c); drawMini(c);
+  }
+
+  function bodyBC(c) {
+    const C = c.mode === 'C';
+    return `
+      ${C ? '<div class="alert info">記録モード：対面・電話などで聞いた内容を入力します。わからなかった項目は下の「宿題」にチェックしておくと、次回の面談で確認できます。</div>' : ''}
       <div class="grid">
         <div class="form">
-          <div class="card"><h2><span class="no">1</span>お客様の情報</h2><div class="fs">
-            ${F('company', '会社名', { w2: 1, ph: '株式会社〇〇' })}
-            ${F('person', 'ご担当者', { ph: '〇〇様' })}
-            ${F('building', '建物の種類', { select: ['', '工場', '倉庫', '店舗', '事業所・社屋', 'その他'] })}
-            ${F('tel', '電話番号', { type: 'tel' })}
-            ${F('email', 'メール', { type: 'email' })}
-            ${F('address', '所在地', { w2: 1, ph: '都道府県・市区町村' })}
-          </div></div>
-
-          <div class="card internal"><h2><span class="no">2</span>社内管理</h2><div class="fs">
-            ${F('channel', 'ヒアリングの経路', { select: CHANNELS })}
-            ${F('staff', 'J・システム担当', { ph: '担当者名' })}
-            ${F('meetDate', 'ヒアリング日', { type: 'date' })}
-            ${F('nextDate', '次回の予定（Web面談など）', { type: 'date' })}
-          </div></div>
-
-          <div class="card"><h2><span class="no">3</span>電気の使い方<span class="mini" style="font-weight:400">（電気料金請求書から）</span></h2><div class="fs">
-            ${F('annualKwh', '年間の使用電力量', { unit: 'kWh/年', req: 1, ph: '例 500000', help: '請求書12か月分の合計。わからなければ「月平均×12」でも可' })}
-            ${F('annualBill', '年間の電気料金', { unit: '円/年', req: 1, ph: '例 18000000', help: '税込の請求額の合計' })}
-            ${F('contractKw', '契約電力', { unit: 'kW', ph: '例 300', help: '請求書に記載。入れると基本料金と従量料金を分けて計算します' })}
-            ${F('voltage', '受電の種類', { select: VOLT })}
-            ${F('pattern', '稼働時間帯', { select: J.PATTERN_OPTIONS.map(p => [p.key, p.label]), w2: 1, help: '発電する昼間にどれだけ電気を使うかの目安になります' })}
-            ${F('baseRate', '基本料金単価（わかれば）', { unit: '円/kW・月', help: '空欄なら係数設定の値を使います' })}
-          </div></div>
-
-          <div class="card"><h2><span class="no">4</span>屋根・建物</h2><div class="fs">
-            ${F('roofType', '屋根の種類', { select: ['', ...ROOFS] })}
-            ${F('roofArea', '設置できそうな屋根面積', { unit: '㎡', req: 1, ph: '例 1500', help: '図面か航空写真でおおよそ。影になる部分は除く' })}
-            ${F('roofAge', '築年数', { unit: '年' })}
-            ${F('roofCond', '屋根の状態', { select: ROOF_COND })}
-            ${F('pvKw', '太陽光の容量（指定する場合）', { unit: 'kW', help: '空欄なら屋根面積と使用量から自動で決めます', w2: 1 })}
-          </div></div>
-
-          <div class="card"><h2><span class="no">5</span>空調（Ai-Glies）</h2><div class="fs">
-            ${F('acUnits', '業務用エアコンの室外機の台数', { unit: '台', req: 1, help: 'Ai-Gliesを含む組み合わせの計算に必要' })}
-            ${F('acShare', '空調が電力に占める割合', { unit: '%', help: '空欄なら係数設定の標準値' })}
-            ${F('aiDemandKw', 'デマンド削減の見込み（指定する場合）', { unit: 'kW', w2: 1, help: '空欄なら台数から計算（係数設定）' })}
-          </div></div>
-
-          <div class="card"><h2><span class="no">6</span>ご関心・補助金</h2><div class="fs">
-            <div class="f w2"><label>ご関心のある内容</label><div class="chips">${INTERESTS.map(v => `<label><input type="checkbox" data-arr="interests" value="${esc(v)}">${esc(v)}</label>`).join('')}</div></div>
-            ${F('subsidy', '補助金・税制の想定額（わかる場合）', { unit: '円', w2: 1, help: '太陽光を含む組み合わせの初期費用から差し引きます。適用要件は個別に確認' })}
-            ${F('customerNote', 'お客様へのコメント（概算書に載ります）', { area: 1, w2: 1 })}
-          </div></div>
-
-          <div class="card"><h2><span class="no">7</span>正式なお見積りに向けて</h2>
-            <div class="checks">${DOCS.map(([k, l]) => `<label><input type="checkbox" data-doc="${k}">${esc(l)}</label>`).join('')}</div>
-            <div class="fs" style="margin-top:12px">${F('surveyDate', '現地調査の日程', { type: 'date' })}</div>
-          </div>
-
-          <div class="card internal"><h2><span class="no">8</span>社内メモ</h2>${F('memo', 'メモ（お客様には表示されません）', { area: 1 })}</div>
+          ${C ? `<div class="card"><h2><span class="no">★</span>聞き取りの記録</h2>${FS('channel', 'meetDate', 'staff', 'unknown', 'homework')}</div>` : ''}
+          <div class="card"><h2><span class="no">1</span>お客様の情報</h2>${FS('company', 'person', 'building', 'tel', 'email', 'address')}</div>
+          ${C ? '' : `<div class="card internal"><h2><span class="no">2</span>社内管理</h2>${FS('channel', 'staff', 'meetDate', 'nextDate')}</div>`}
+          <div class="card"><h2><span class="no">3</span>電気の使い方<span class="mini" style="font-weight:400">（電気料金請求書から）</span></h2>${FS('annualKwh', 'annualBill', 'contractKw', 'voltage', 'pattern', 'baseRate')}</div>
+          <div class="card"><h2><span class="no">4</span>屋根・建物</h2>${FS('roofType', 'roofArea', 'roofAge', 'roofCond', 'pvKw')}</div>
+          <div class="card"><h2><span class="no">5</span>空調（Ai-Glies）</h2>${FS('acUnits', 'acShare', 'aiDemandKw')}</div>
+          <div class="card"><h2><span class="no">6</span>ご検討の状況</h2>${FS('issues', 'trigger', 'attendees', 'decider', 'wantTiming', 'decisionFlow', 'emissionReq', 'subsidyIntent', 'wantMethod', 'compQuote', 'compKw', 'compPrice', 'recMethod', 'recReason')}</div>
+          <div class="card"><h2><span class="no">7</span>ご関心・補助金</h2>${FS('interests', 'subsidy', 'customerNote')}</div>
+          <div class="card"><h2><span class="no">8</span>正式なお見積りに向けて</h2>${FS('docs', 'docSend', 'surveyDate', 'quoteMeetDate', C ? 'nextDate' : null)}</div>
+          <div class="card internal"><h2><span class="no">9</span>社内メモ</h2>${FX('memo')}</div>
         </div>
         <div class="res" id="res"></div>
       </div>`;
+  }
 
-    // 値を入れる
+  // 説明の量：全体の既定（sessionStorage 'lv'）＋ 章ごとの上書き（'lv_章キー'）
+  const LV = { full: '全文', pts: '要点だけ', off: '閉じる' };
+  const lvOf = k => sessionStorage.getItem('lv_' + k) || sessionStorage.getItem('lv') || 'full';
+
+  function bodyA(c) {
+    const chs = window.JChapters;
+    const i = Math.max(0, Math.min(+c.chapter || 0, chs.length - 1));
+    const ch = chs[i], lv = lvOf(ch.key), gl = sessionStorage.getItem('lv') || 'full';
+    const done = x => x.result ? false : x.fields.some(k => hasVal(c, k));
+    const coach = `<div class="coach hide-share"><b>聞き方の例</b><ul>${ch.ask.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+      <details><summary>よくある質問と答え</summary><dl>${ch.faq.map(([q, a]) => `<dt>Q. ${esc(q)}</dt><dd>${esc(a)}</dd>`).join('')}</dl></details></div>`;
+    const expl = `
+      <div class="card expl">
+        <div class="row" style="margin-bottom:6px"><h2 style="margin:0"><span class="no">${ch.no}</span>${esc(ch.title)}<span class="mini" style="font-weight:400">目安 ${ch.min}${ch.optional ? '・必要なお客様だけ' : ''}</span></h2><span class="sp"></span>
+          <div class="seg sm">${Object.entries(LV).map(([k, l]) => `<button data-lvch="${k}" class="${lv === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        ${lv === 'off' ? '' : `<p class="lead">${esc(ch.lead)}</p>`}
+        ${lv === 'full' ? `<div class="body">${ch.full}</div>` : lv === 'pts' ? `<ul class="pts">${ch.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+        ${lv === 'off' ? '' : coach}
+      </div>`;
+    const ask = `<div class="card"><h2>✏️ この章で聞くこと</h2>${FS(...ch.fields)}</div>`;
+    const pager = `<div class="pager">${i > 0 ? `<button class="btn" data-ch="${i - 1}">← ${esc(chs[i - 1].title)}</button>` : ''}<span class="sp"></span>${i < chs.length - 1 ? `<button class="btn pri" data-ch="${i + 1}">${esc(chs[i + 1].title)} →</button>` : ''}</div>`;
+    return `
+      <div class="chapnav">${chs.map((x, j) => `<button data-ch="${j}" class="${j === i ? 'on' : ''} ${done(x) ? 'done' : ''}"><span>${x.no}</span>${esc(x.title)}</button>`).join('')}</div>
+      <div class="explbar hide-share"><span class="mini">説明の量（全章）</span><div class="seg sm">${Object.entries(LV).map(([k, l]) => `<button data-lv="${k}" class="${gl === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+        <span class="mini">章ごとにも切り替えられます。お客様の関心に合わせて、説明を省いて数字だけ聞くこともできます。</span></div>
+      ${ch.result
+        ? `${expl}<div class="res wide" id="res"></div>${ask}`
+        : `<div class="agrid ${lv === 'off' ? 'noexpl' : ''}">${expl}<div class="side">${ask}<div id="mini"></div></div></div>`}
+      ${pager}`;
+  }
+
+  function bindCase(c) {
     $app.querySelectorAll('[data-f]').forEach(el => { el.value = c[el.dataset.f] ?? ''; });
     $app.querySelectorAll('[data-arr]').forEach(el => { el.checked = (c[el.dataset.arr] || []).includes(el.value); });
     $app.querySelectorAll('[data-doc]').forEach(el => { el.checked = !!(c.docs || {})[el.dataset.doc]; });
-    const ttl = () => { document.getElementById('ttl').textContent = c.company || '（会社名未入力）'; };
+    const ttl = () => { const t = document.getElementById('ttl'); if (t) t.textContent = c.company || '（会社名未入力）'; };
     ttl();
-
     let timer = null;
     const saved = document.getElementById('saved');
     const doSave = () => { clearTimeout(timer); saved.textContent = '保存中…'; timer = setTimeout(async () => { await Store.save(c); saved.textContent = '保存しました ' + new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }); }, 500); };
+    const saveNow = () => { clearTimeout(timer); return Store.save(c); };
     $app.oninput = e => {
       const t = e.target;
       if (t.dataset.f) { c[t.dataset.f] = t.value; if (t.dataset.f === 'company') ttl(); }
       else if (t.dataset.arr) { const k = t.dataset.arr; const s = new Set(c[k] || []); t.checked ? s.add(t.value) : s.delete(t.value); c[k] = [...s]; }
       else if (t.dataset.doc) { c.docs = c.docs || {}; c.docs[t.dataset.doc] = t.checked; }
       else return;
-      drawRes(c); doSave();
+      drawRes(c); drawMini(c); doSave();
     };
-
-    document.getElementById('bShare').onclick = () => { sessionStorage.setItem('share', share ? '0' : '1'); viewCase(id); };
+    $app.onclick = async e => {
+      const b = e.target.closest('button,[data-combo]'); if (!b) return;
+      const d = b.dataset;
+      if (d.mode) { c.mode = d.mode; await saveNow(); renderCase(c); }
+      else if (d.ch !== undefined) { c.chapter = +d.ch; await saveNow(); renderCase(c); window.scrollTo(0, 0); }
+      else if (d.lv) { sessionStorage.setItem('lv', d.lv); window.JChapters.forEach(x => sessionStorage.removeItem('lv_' + x.key)); renderCase(c); }
+      else if (d.lvch) { const ch = window.JChapters[+c.chapter || 0]; sessionStorage.setItem('lv_' + ch.key, d.lvch); renderCase(c); }
+      else if (d.copy) { const el = document.getElementById(d.copy); try { await navigator.clipboard.writeText(el.textContent); b.textContent = 'コピーしました'; } catch (err) { alert('コピーできませんでした。文章を選択してコピーしてください'); } }
+      else if (d.meth) { c.selMethod = d.meth; drawRes(c); doSave(); }
+      else if (d.combo) { c.selCombo = d.combo; drawRes(c); doSave(); }
+      else if (d.cres) { sessionStorage.setItem('cres', '1'); drawRes(c); }
+      else if (d.goResult) { c.chapter = window.JChapters.findIndex(x => x.result); await saveNow(); renderCase(c); window.scrollTo(0, 0); }
+    };
+    document.getElementById('bShare').onclick = () => { sessionStorage.setItem('share', sessionStorage.getItem('share') === '1' ? '0' : '1'); renderCase(c); };
     document.getElementById('bDup').onclick = async () => { const d = newCase({ ...c, id: uid(), createdAt: new Date().toISOString(), company: c.company + '（複製）' }); await Store.save(d); location.hash = '#/c/' + d.id; };
     document.getElementById('bDel').onclick = async () => { if (confirm('「' + (c.company || '会社名未入力') + '」を削除します。元に戻せません。よろしいですか？')) { await Store.del(c.id); location.hash = '#/'; } };
-    drawRes(c);
+  }
+
+  // 提案モードの右側：小さな概算（全章で常に見える）
+  function drawMini(c) {
+    const el = document.getElementById('mini'); if (!el) return;
+    const r = J.calc(c, SETTINGS);
+    if (!r.ready) { el.innerHTML = `<div class="card minires"><h2>概算（途中経過）</h2><p class="note" style="margin:0">年間の使用電力量と電気料金を入れると、ここに組み合わせごとの削減額が出ます（2章）。</p></div>`; return; }
+    const mx = Math.max(...r.combos.map(x => x.available ? x.std.save : 0), 1);
+    el.innerHTML = `<div class="card minires"><h2>概算（途中経過）<span class="sp"></span><button class="btn sm" data-go-result="1">概算結果へ</button></h2>
+      ${r.combos.map(x => x.available
+        ? `<div class="mr"><span>${dots(x)}${esc(x.name)}</span><b>${man0(x.std.save)}万円/年</b><div class="bar"><i style="width:${(x.std.save / mx * 100).toFixed(0)}%"></i></div></div>`
+        : `<div class="mr na"><span>${dots(x)}${esc(x.name)}</span><small>${x.pv && !r.pvKw ? '屋根面積が必要' : '室外機の台数が必要'}</small></div>`).join('')}
+      <p class="note" style="margin:6px 0 0">年間の電気料金の削減額（標準ケース）。初期費用・回収は「概算結果」で。</p></div>`;
   }
 
   function drawRes(c) {
     const el = document.getElementById('res'); if (!el) return;
     const r = J.calc(c, SETTINGS);
+    if (c.mode === 'C' && sessionStorage.getItem('cres') !== '1') {
+      el.innerHTML = `<div class="card"><h2>概算の結果</h2><p class="note">記録モードでは、結果はすぐに表示しません（お客様には次回のWeb面談で提示するか、概算書をメールでお送りします）。</p>
+        <button class="btn" data-cres="1">概算を表示する</button></div>`;
+      return;
+    }
     if (!r.ready) {
       el.innerHTML = `<div class="card"><h2>概算の結果</h2><div class="alert info">次の項目を入れると、組み合わせごとの概算がここに出ます：<b>${r.missing.join('、')}</b></div>
         <p class="note">屋根面積を入れると太陽光、室外機の台数を入れると Ai-Glies の組み合わせも計算されます。</p></div>`;
@@ -270,21 +409,54 @@
     const maxSave = Math.max(...r.combos.map(x => x.available ? x.std.save : 0), 1);
     const temp = r.tempKeys.length;
     const s = sel.std;
+    const meth = METHOD_LABEL[c.selMethod] ? c.selMethod : 'buy';
+    const SV = k => J.num(SETTINGS[k].value);
+    const naRow = (x, cols) => `<tr class="na"><td>${dots(x)}${esc(x.name)}</td><td colspan="${cols}" style="text-align:left"><small>${x.pv && !r.pvKw ? '屋根面積を入れると計算します' : '室外機の台数を入れると計算します'}</small></td></tr>`;
+    const nameCell = x => `<td>${dots(x)}${esc(x.name)}<div class="bar"><i style="width:${(x.std.save / maxSave * 100).toFixed(0)}%"></i></div></td>`;
+    let thead, rows, mnote;
+    if (meth === 'buy') {
+      thead = `<th>組み合わせ</th><th>電気料金の削減<br>（年）</th><th>初期費用</th><th class="hide-sm">ランニング<br>（年）</th><th>回収</th><th class="hide-sm">${r.years}年の累計効果</th>`;
+      rows = r.combos.map(x => {
+        if (!x.available) return naRow(x, 5);
+        const t = x.std;
+        return `<tr data-combo="${x.key}" class="${x.key === sel.key ? 'sel' : ''}">${nameCell(x)}
+          <td><b>${man0(t.save)}</b>万円${x.low ? `<small>幅 ${man0(x.low.save)}〜${man0(x.high.save)}</small>` : ''}</td>
+          <td>${range(t.initLow, t.initHigh)}万円</td><td class="hide-sm">${man0(t.running)}万円</td>
+          <td>${yrs(t.paybackLow, t.paybackHigh)}</td><td class="hide-sm">${range(t.cumLow, t.cumHigh)}万円</td></tr>`;
+      }).join('');
+      mnote = '購入（自己所有）：初期費用・回収・累計は施工単価の幅で表示。補助金の想定額を入れた場合は初期費用から差し引いています。';
+    } else if (meth === 'ppa') {
+      thead = `<th>組み合わせ</th><th>実質の効果<br>（1年目）</th><th>PPAへの支払い<br>（年）</th><th>初期費用<br>（購入する部分）</th><th class="hide-sm">回収</th><th>${r.years}年の累計効果</th>`;
+      rows = r.combos.map(x => {
+        if (!x.available) return naRow(x, 5);
+        const m = x.methods.ppa;
+        if (!m) return `<tr class="na"><td>${dots(x)}${esc(x.name)}</td><td colspan="5" style="text-align:left"><small>PPA は太陽光を含む組み合わせが対象です</small></td></tr>`;
+        return `<tr data-combo="${x.key}" class="${x.key === sel.key ? 'sel' : ''}">${nameCell(x)}
+          <td><b>${man0(m.net1)}</b>万円</td><td>${man0(m.pay)}万円</td><td>${m.init[1] ? range(m.init[0], m.init[1]) + '万円' : '0円'}</td>
+          <td class="hide-sm">${m.init[1] ? yrs(m.payback[0], m.payback[1]) : '—'}</td><td>${range(m.cum[0], m.cum[1])}万円</td></tr>`;
+      }).join('');
+      mnote = `PPA：太陽光の部分だけが対象（初期費用0・保守とパワコン交換は事業者）。PPA単価 ${SV('ppaPrice')}円/kWh・契約${SV('ppaYears')}年で計算（今の電力量単価 ${r.energyPrice.toFixed(1)}円/kWh との差が削減分）。契約終了後は無償譲渡・自社保守の想定。Ai-Glies・ポリウレアは購入。単価は事業者の提示で変わります。`;
+    } else {
+      thead = `<th>組み合わせ</th><th>実質の効果<br>（1年目）</th><th>リース料<br>（月額）</th><th>初期費用</th><th class="hide-sm">リース期間</th><th>${r.years}年の累計効果</th>`;
+      rows = r.combos.map(x => {
+        if (!x.available) return naRow(x, 5);
+        const m = x.methods.lease;
+        return `<tr data-combo="${x.key}" class="${x.key === sel.key ? 'sel' : ''}">${nameCell(x)}
+          <td><b>${man0(m.net1)}</b>万円</td><td>${man(m.monthly)}万円</td><td>0円</td><td class="hide-sm">${m.years}年</td><td>${man0(m.cum[0])}万円</td></tr>`;
+      }).join('');
+      mnote = `リース：設備一式が対象（初期費用0）。月額＝設備費の中央値×${SV('leaseRate')}%、期間${SV('leaseYears')}年、終了後は再リース料（月額の${SV('releaseMonths')}か月分/年）で計算。補助金は使わない前提、保守は自社。料率はリース会社・信用力で変わります。`;
+    }
+    const mt = sel.methods;
+    const mrow = (k, m) => !m ? `<tr class="na"><td>${METHOD_LABEL[k]}</td><td colspan="3" style="text-align:left"><small>太陽光を含む組み合わせが対象</small></td></tr>`
+      : `<tr class="${k === meth ? 'sel' : ''}"><td>${METHOD_LABEL[k]}</td><td>${m.init[1] ? range(m.init[0], m.init[1]) + '万円' : '0円'}</td><td>${man0(m.net1)}万円</td><td>${range(m.cum[0], m.cum[1])}万円</td></tr>`;
     el.innerHTML = `
       <div class="card">
         <div class="row" style="margin-bottom:10px"><h2 style="margin:0">概算の結果</h2><span class="sp"></span><span class="badge">現在の電気料金 ${man0(J.num(c.annualBill))}万円/年</span></div>
         ${temp ? `<div class="alert warn hide-share">係数・単価のうち <b>${temp}項目</b> が仮置き・未確認の値です（<a href="#/settings">設定を開く</a>）。J・システムの実際の単価に差し替えると精度が上がります。</div>` : ''}
         ${r.warn.map(w => `<div class="alert warn">${esc(w)}</div>`).join('')}
-        <div class="tscroll"><table class="cmp"><thead><tr><th>組み合わせ</th><th>電気料金の削減<br>（年）</th><th>初期費用</th><th class="hide-sm">ランニング<br>（年）</th><th>回収</th><th class="hide-sm">${r.years}年の累計効果</th></tr></thead><tbody>
-        ${r.combos.map(x => {
-          if (!x.available) return `<tr class="na"><td>${dots(x)}${esc(x.name)}</td><td colspan="5" style="text-align:left"><small>${x.pv && !r.pvKw ? '屋根面積を入れると計算します' : '室外機の台数を入れると計算します'}</small></td></tr>`;
-          const t = x.std;
-          return `<tr data-combo="${x.key}" class="${x.key === sel.key ? 'sel' : ''}"><td>${dots(x)}${esc(x.name)}<div class="bar"><i style="width:${(t.save / maxSave * 100).toFixed(0)}%"></i></div></td>
-            <td><b>${man0(t.save)}</b>万円${x.low ? `<small>幅 ${man0(x.low.save)}〜${man0(x.high.save)}</small>` : ''}</td>
-            <td>${range(t.initLow, t.initHigh)}万円</td><td class="hide-sm">${man0(t.running)}万円</td>
-            <td>${yrs(t.paybackLow, t.paybackHigh)}</td><td class="hide-sm">${range(t.cumLow, t.cumHigh)}万円</td></tr>`;
-        }).join('')}</tbody></table></div>
-        <p class="note" style="margin:8px 0 0">行をクリックすると内訳が出ます。金額は「万円」。初期費用・回収・累計は施工単価の幅で表示。Ai-Glies を含む行の「幅」は効果の保守〜高効果（提案資料の想定：空調削減5〜15%、デマンド削減を標準の0.5〜1.5倍）。</p>
+        <div class="row" style="margin-bottom:6px"><span class="mini">導入方式</span><div class="seg">${Object.entries(METHOD_LABEL).map(([k, l]) => `<button data-meth="${k}" class="${k === meth ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+        <div class="tscroll"><table class="cmp"><thead><tr>${thead}</tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="note" style="margin:8px 0 0">行をクリックすると内訳が出ます。金額は「万円」。${mnote}${meth === 'buy' ? ' Ai-Glies を含む行の「幅」は効果の保守〜高効果（提案資料の想定：空調削減5〜15%、デマンド削減を標準の0.5〜1.5倍）。' : ''}</p>
       </div>
       <div class="card">
         <h2>${dots(sel)}${esc(sel.name)} の内訳</h2>
@@ -302,15 +474,18 @@
           <dt>初期費用（施工単価の幅）</dt><dd>${range(s.initLow, s.initHigh)}万円</dd>
           ${s.subsidy ? `<dt>補助金・税制（想定）</dt><dd>−${man0(s.subsidy)}万円</dd>` : ''}
           <dt>ランニング（保守・通信など）</dt><dd>${man(s.running)}万円/年</dd>
-          ${s.pcs ? `<dt>パワコン交換（${J.num(SETTINGS.pcsYear.value)}年目ごろ）</dt><dd>${man0(s.pcs)}万円</dd>` : ''}
-          <dt class="tot">投資回収</dt><dd class="tot">${yrs(s.paybackLow, s.paybackHigh)}</dd>
-          <dt class="tot">${r.years}年の累計効果</dt><dd class="tot">${range(s.cumLow, s.cumHigh)}万円</dd>
+          ${s.pcs ? `<dt>パワコン交換（${SV('pcsYear')}年目ごろ）</dt><dd>${man0(s.pcs)}万円</dd>` : ''}
+          <dt class="tot">投資回収（購入の場合）</dt><dd class="tot">${yrs(s.paybackLow, s.paybackHigh)}</dd>
+          <dt class="tot">${r.years}年の累計効果（購入の場合）</dt><dd class="tot">${range(s.cumLow, s.cumHigh)}万円</dd>
           ${s.reinstallAvoid ? `<dt>（参考）屋根改修時に避けられる可能性がある脱着・再設置費</dt><dd>${man0(s.reinstallAvoid)}万円</dd>` : ''}
         </dl>
+        <h3 class="sub">導入方式の比較</h3>
+        <div class="tscroll"><table class="cmp mcmp"><thead><tr><th>方式</th><th>初期費用</th><th>実質の効果（1年目）</th><th>${r.years}年の累計効果</th></tr></thead><tbody>
+          ${mrow('buy', mt.buy)}${mrow('ppa', mt.ppa)}${mrow('lease', mt.lease)}</tbody></table></div>
+        <p class="note" style="margin:6px 0 0">実質の効果＝電気料金の削減 −（ランニング・PPAへの支払い・リース料）。PPA・リースの条件は事業者・契約で変わります。環境価値（J-クレジット等）の帰属は契約で確認が必要です。</p>
         <p class="note hide-share" style="margin:10px 0 0">計算に使った値：電力量単価 ${r.energyPrice.toFixed(1)}円/kWh${r.baseAnnual ? `（基本料金 ${man0(r.baseAnnual)}万円/年を除く）` : '（平均単価）'}・昼間の使用割合 ${(r.dayShare * 100).toFixed(0)}%・空調比率 ${(r.acShare * 100).toFixed(0)}%・屋根上限 ${r.kwByRoof.toFixed(0)}kW／使い切れる容量 ${r.kwByDemand.toFixed(0)}kW</p>
       </div>
       <div class="alert info">この結果は請求書とヒアリングをもとにした<b>概算</b>です。正式なお見積りは、30分値データと現地調査（屋根の状態・荷重・受電設備）を確認したうえで、別の日程でご提示します。</div>`;
-    el.querySelectorAll('tr[data-combo]').forEach(tr => tr.onclick = () => { c.selCombo = tr.dataset.combo; drawRes(c); Store.save(c); });
   }
   const dots = x => (x.pv ? '<span class="dot d-pv"></span>' : '') + (x.ai ? '<span class="dot d-ai"></span>' : '') + (x.pu ? '<span class="dot d-pu"></span>' : '');
 
@@ -323,6 +498,10 @@
     const r = J.calc(c, SETTINGS);
     const patLabel = (J.PATTERN_OPTIONS.find(p => p.key === c.pattern) || {}).label || '';
     const rows = r.ready ? r.combos.filter(x => x.available) : [];
+    const sel = rows.find(x => x.key === c.selCombo) || rows.slice(-1)[0];
+    const SV = k => J.num(SETTINGS[k].value);
+    const mrow = (k, m) => !m ? `<tr><td>${METHOD_LABEL[k]}</td><td colspan="3" style="text-align:left" class="fine">太陽光を含む組み合わせが対象</td></tr>`
+      : `<tr class="${k === (c.selMethod || 'buy') ? 'hl' : ''}"><td>${{ buy: '購入（自己所有）', ppa: 'オンサイトPPA', lease: 'リース' }[k]}</td><td>${m.init[1] ? range(m.init[0], m.init[1]) : '0'}</td><td>${man0(m.net1)}</td><td>${range(m.cum[0], m.cum[1])}</td></tr>`;
     $app.innerHTML = `
       <div class="print-bar"><a class="btn sm" href="#/c/${c.id}">← 入力に戻る</a><span class="sp"></span><button class="btn sm pri" onclick="print()">印刷・PDFで保存</button></div>
       <div class="paper">
@@ -337,13 +516,17 @@
           <tr><th>屋根（設置想定面積）</th><td>${esc(c.roofType || '')} ${c.roofArea ? n0(J.num(c.roofArea)) + ' ㎡' : '—'}</td><th>太陽光の容量（想定）</th><td>${r.pvKw ? r.pvKw.toLocaleString('ja-JP') + ' kW' : '—'}</td></tr>
           <tr><th>空調（室外機）</th><td>${c.acUnits ? esc(c.acUnits) + ' 台' : '—'}</td><th>補助金・税制（想定）</th><td>${c.subsidy ? man0(J.num(c.subsidy)) + ' 万円' : '個別に確認'}</td></tr>
         </tbody></table>
-        <h3>組み合わせごとの概算（金額は万円）</h3>
+        <h3>組み合わせごとの概算（購入の場合・金額は万円）</h3>
         <table class="cmpt"><thead><tr><th>組み合わせ</th><th>電気料金の削減<br>（年）</th><th>初期費用</th><th>ランニング<br>（年）</th><th>投資回収<br>（年）</th><th>${r.years}年の<br>累計効果</th><th>CO₂削減<br>（t/年）</th></tr></thead><tbody>
-          ${rows.map(x => { const t = x.std; return `<tr><td>${esc(x.name)}</td><td><b>${man0(t.save)}</b>${x.low ? `<br><span class="fine">${man0(x.low.save)}〜${man0(x.high.save)}</span>` : ''}</td><td>${range(t.initLow, t.initHigh)}</td><td>${man0(t.running)}</td><td>${yrs(t.paybackLow, t.paybackHigh).replace('年', '')}</td><td>${range(t.cumLow, t.cumHigh)}</td><td>${n0(t.co2)}</td></tr>`; }).join('')}
+          ${rows.map(x => { const t = x.std; return `<tr class="${sel && x.key === sel.key ? 'hl' : ''}"><td>${esc(x.name)}</td><td><b>${man0(t.save)}</b>${x.low ? `<br><span class="fine">${man0(x.low.save)}〜${man0(x.high.save)}</span>` : ''}</td><td>${range(t.initLow, t.initHigh)}</td><td>${man0(t.running)}</td><td>${yrs(t.paybackLow, t.paybackHigh).replace('年', '')}</td><td>${range(t.cumLow, t.cumHigh)}</td><td>${n0(t.co2)}</td></tr>`; }).join('')}
         </tbody></table>
+        ${sel ? `<h3>導入方式の比較（${esc(sel.name)}・金額は万円）</h3>
+        <table class="cmpt"><thead><tr><th>導入方式</th><th>初期費用</th><th>実質の効果（1年目）</th><th>${r.years}年の累計効果</th></tr></thead><tbody>
+          ${mrow('buy', sel.methods.buy)}${mrow('ppa', sel.methods.ppa)}${mrow('lease', sel.methods.lease)}</tbody></table>
+        <p class="fine" style="margin:-8px 0 8px">実質の効果＝電気料金の削減 −（保守等・PPAへの支払い・リース料）。PPAは太陽光部分のみ（単価 ${SV('ppaPrice')}円/kWh・${SV('ppaYears')}年の想定）、リースは設備一式（月額料率 ${SV('leaseRate')}%・${SV('leaseYears')}年の想定）。条件は事業者・契約により異なり、環境価値の帰属は契約で確認が必要です。</p>` : ''}
         ${c.customerNote ? `<h3>担当より</h3><p style="font-size:13px;margin:0 0 10px;white-space:pre-wrap">${esc(c.customerNote)}</p>` : ''}
         <h3>正式なお見積りまでの流れ</h3>
-        <div class="steps"><div><b>STEP 1</b>資料のご送付<br>${[['bill', '請求書'], ['demand30', '30分値'], ['drawing', '図面']].map(([k, l]) => ((c.docs || {})[k] ? '✓' : '□') + l).join(' ')}</div><div><b>STEP 2</b>現地調査<br>${c.surveyDate ? fmtDate(c.surveyDate) : '日程調整'}</div><div><b>STEP 3</b>詳細シミュレーション<br>30分値データで試算</div><div><b>STEP 4</b>お見積りのご提示<br>Web面談でご説明</div></div>
+        <div class="steps"><div><b>STEP 1</b>資料のご送付<br>${[['bill', '請求書'], ['demand30', '30分値'], ['drawing', '図面']].map(([k, l]) => ((c.docs || {})[k] ? '✓' : '□') + l).join(' ')}</div><div><b>STEP 2</b>現地調査<br>${c.surveyDate ? fmtDate(c.surveyDate) : '日程調整'}</div><div><b>STEP 3</b>詳細シミュレーション<br>30分値データで試算</div><div><b>STEP 4</b>お見積りのご提示<br>${c.quoteMeetDate ? fmtDate(c.quoteMeetDate) + ' Web面談' : 'Web面談でご説明'}</div></div>
         <p class="fine" style="margin:0 0 4px">ご用意いただきたい資料：${DOCS.map(d => esc(d[1])).join('／')}</p>
         <p class="fine">※ 本書は電気料金請求書とヒアリング内容をもとにした概算です。屋根の状態・荷重・受電設備・電力の使い方（30分値）により変わります。正式な金額は現地調査後のお見積りでご提示します。<br>
         ※ 初期費用・回収年数・累計効果は施工条件による幅を含みます。Ai-Glies を含む組み合わせの削減額の幅は、空調の使い方による効果の違いを示します。<br>
@@ -390,16 +573,24 @@
       <h1>使い方</h1>
       <div class="card" style="margin-top:16px"><h2>このツールの役割</h2>
         <p style="margin:0">お問い合わせ・ご紹介のあったお客様から電気料金と建物の情報を聞き取り、<b>その場で</b>「太陽光のみ」「Ai-Glies」「ポリウレア」の組み合わせごとに、電気料金がどれだけ下がるか、初期費用・ランニング・回収年数の概算を出します。正式なお見積りは、現地調査のあと別の日程でご提示します。</p></div>
+      <div class="card"><h2>3つの進め方（どれでも同じ案件・同じ概算）</h2>
+        <table class="mtbl"><tbody>
+          <tr><td>A 説明しながら聞く</td><td>章ごとに説明（旧「商談用ページ」の文章と図）を出し、その話題の数字や状況をその場で聞く。説明の量は「全文／要点だけ／閉じる」を全章・章ごとに切り替え。「聞き方の例」「よくある質問」は社内向けで、画面共有モードでは隠れる</td></tr>
+          <tr><td>B 数字だけ聞く</td><td>概算に必要な数字を上から順に入力。請求書を事前にもらっている場合など</td></tr>
+          <tr><td>C あとから記録</td><td>対面・電話・紹介で聞いた内容を後入力。聞き取れなかった項目を「宿題」に。結果はボタンを押すまで表示しない</td></tr>
+        </tbody></table>
+        <p class="note" style="margin:0">面談の途中でも、案件の上部のボタンで A／B／C を切り替えられます。お客様のタイプ別の使い分けは、新しい案件を作るときの画面に載っています。</p></div>
       <div class="card"><h2>流れ</h2>
         <ol style="margin:0;padding-left:1.4em">
-          <li><b>お問い合わせ</b>（LPのフォーム・電話・ご紹介）を受けたら「＋ 新しい案件」を作成</li>
-          <li><b>Web面談（Zoom等）</b>で画面共有しながら入力。「画面共有モード」にすると社内向けの項目が隠れます。対面や電話で聞き取った場合は、あとから同じ画面に入力</li>
-          <li>面談の最後に結果をご説明し、<b>「お客様用の概算書（PDF）」</b>を保存してメールでお送りする</li>
+          <li><b>お問い合わせ</b>（LPのフォーム・電話・ご紹介）を受けたら「＋ 新しい案件」を作成し、進め方（A／B／C）を選ぶ</li>
+          <li><b>Web面談（Zoom等）</b>で画面共有しながら入力。「画面共有モード」にすると社内向けの項目が隠れます</li>
+          <li>概算結果で<b>組み合わせ（5通り）</b>と<b>導入方式（購入／PPA／リース）</b>を比べ、詳しく見たい行を選ぶ</li>
+          <li><b>「お客様用の概算書（PDF）」</b>を保存してメールでお送りする（選んだ組み合わせと方式が強調されます）</li>
           <li>請求書・30分値・図面をいただき、<b>現地調査</b>の日程を決める（ステータスと日程を更新）</li>
           <li>正式なお見積りを<b>Web面談でご提示</b>する</li>
         </ol></div>
       <div class="card"><h2>入力の最低限</h2><p style="margin:0">年間の使用電力量・年間の電気料金（請求書）があれば計算が始まります。屋根面積を入れると太陽光、室外機の台数を入れると Ai-Glies を含む組み合わせが計算されます。</p></div>
-      <div class="card"><h2>係数・単価</h2><p style="margin:0">施工単価や保守費などは「係数・単価の設定」で変更できます。試作版では多くが仮の値です。J・システムの実際の単価に差し替えてからお客様にお出しください。</p></div>`;
+      <div class="card"><h2>係数・単価</h2><p style="margin:0">施工単価や保守費、PPA の単価・リースの料率などは「係数・単価の設定」で変更できます。試作版では多くが仮の値です。J・システムの実際の単価に差し替えてからお客様にお出しください。</p></div>`;
   }
 
   // ------------------------------------------------------------ ルーティング
@@ -407,6 +598,7 @@
     const h = location.hash || '#/';
     window.scrollTo(0, 0);
     $app.oninput = null;
+    $app.onclick = null;
     let m;
     if ((m = h.match(/^#\/c\/(.+)$/))) return viewCase(m[1]);
     if ((m = h.match(/^#\/p\/(.+)$/))) return viewPaper(m[1]);

@@ -116,6 +116,72 @@ table.st td.g{background:#FAFCFF;font-weight:700;color:var(--blue-900)}
 table.st input,table.st select,table.st textarea{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:13.5px}
 table.st input{text-align:right;max-width:140px}
 table.st textarea{min-height:34px;font-size:12.5px}
+/* ---- モード・提案モード */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:5px 12px;font-size:13px;cursor:pointer;color:var(--ink-soft);white-space:nowrap}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--blue-700);color:#fff;font-weight:700}
+.seg.sm button{padding:3px 10px;font-size:12px}
+.mpick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.mcard{display:flex;flex-direction:column;gap:6px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;cursor:pointer;font-size:13.5px;line-height:1.7}
+.mcard:hover{border-color:var(--blue-500);box-shadow:0 4px 14px rgba(0,64,111,.08)}
+.mcard .mk{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700}
+.mcard b{font-size:17px;color:var(--blue-900)}
+table.mtbl{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 12px}
+table.mtbl th,table.mtbl td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+table.mtbl th{background:var(--blue-50);color:var(--blue-900);font-size:12px;white-space:nowrap}
+table.mtbl td:first-child{font-weight:700;color:var(--blue-900);white-space:nowrap}
+.chapnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chapnav button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 12px 5px 5px;font-size:13px;cursor:pointer;color:var(--ink-soft)}
+.chapnav button span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--line-soft);font-size:11px;font-weight:700}
+.chapnav button.done span{background:#CDEBD9;color:#17643E}
+.chapnav button.on{border-color:var(--blue-700);color:var(--blue-900);font-weight:700;background:var(--blue-50)}
+.chapnav button.on span{background:var(--grad);color:#fff}
+.explbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.agrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.agrid .side{position:sticky;top:64px}
+.agrid.noexpl{grid-template-columns:1fr}
+.agrid.noexpl .side{position:static;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.expl .lead{font-family:var(--serif);font-size:18px;line-height:1.7;color:var(--blue-900);margin:6px 0 12px;font-weight:700}
+.expl .body{font-size:15px;line-height:1.9}
+.expl .body p{margin:0 0 12px}
+.expl ul.pts{margin:0 0 12px;padding-left:1.2em;font-size:15.5px;line-height:1.9}
+.expl ul.pts li{margin-bottom:4px}
+.fig{margin:6px 0 14px}
+.fig img{width:100%;border-radius:10px;border:1px solid var(--line-soft);display:block}
+.fig figcaption{font-size:12px;color:var(--ink-soft);margin-top:4px}
+.flow-ol{margin:0 0 12px;padding-left:1.4em}
+.coach{margin-top:14px;background:#FBFBF7;border:1px dashed #D9D3B8;border-radius:10px;padding:12px 14px;font-size:13.5px}
+.coach>b{color:#6B5B12;font-size:12.5px}
+.coach ul{margin:4px 0 6px;padding-left:1.2em}
+.coach summary{cursor:pointer;color:#6B5B12;font-weight:700;font-size:12.5px}
+.coach dt{font-weight:700;margin-top:6px}
+.coach dd{margin:2px 0 0}
+.pager{display:flex;gap:10px;margin-top:6px}
+.minires h2{font-size:14px}
+.minires .mr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;margin-bottom:6px}
+.minires .mr .bar{grid-column:1/-1;margin-top:0}
+.minires .mr.na{color:var(--muted)}
+h3.sub{font-size:13.5px;color:var(--blue-900);margin:16px 0 6px}
+table.mcmp tbody tr{cursor:default}
+.billfig .bf-row{display:flex;align-items:stretch;gap:6px;margin:4px 0 14px}
+.bf-box{flex:1;background:var(--blue-50);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.bf-box b{color:var(--blue-900)}
+.bf-box small{font-size:12px;color:var(--ink-soft);line-height:1.5}
+.bf-op{align-self:center;font-weight:700;color:var(--muted)}
+.bf-tag{align-self:flex-start;font-size:11px;padding:1px 8px;border-radius:99px;color:#fff;font-weight:700}
+.t-pv{background:var(--cyan)}.t-ai{background:var(--blue-700)}
+.pflow{display:flex;align-items:stretch;gap:6px;margin:4px 0 14px;flex-wrap:wrap}
+.pf-box{flex:1;min-width:110px;border:1px solid var(--blue-100);background:#fff;border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.pf-box b{color:var(--blue-900)}
+.pf-box small{font-size:11.5px;color:var(--ink-soft);line-height:1.5}
+.pf-tag{font-size:10.5px;color:var(--blue-700);font-weight:700}
+.pf-arrow{align-self:center;color:var(--muted);font-weight:700}
+.pf-out{flex:2;background:var(--blue-50)}
+.tmpl{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#FAFCFF}
+.tmpl summary{cursor:pointer;font-weight:700;color:var(--blue-700);font-size:13.5px}
+.tmpl pre{white-space:pre-wrap;font-family:var(--sans);font-size:13px;background:#fff;border:1px solid var(--line-soft);border-radius:8px;padding:10px;margin:8px 0}
+.paper tr.hl td{background:#FFF9E3;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* ---- お客様用（印刷） */
 .paper{background:#fff;max-width:820px;margin:0 auto;padding:40px 44px;border:1px solid var(--line-soft);border-radius:6px;position:relative}
 .paper .ph{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid;border-image:var(--grad) 1;padding-bottom:12px;margin-bottom:18px}
@@ -143,10 +209,22 @@ table.st textarea{min-height:34px;font-size:12.5px}
   main{padding:0;max-width:none}
   .paper{border:0;padding:0;max-width:none}
   .paper th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .paper table{font-size:11.5px;margin-bottom:9px}
+  .paper .cmpt{font-size:11.5px}
+  .paper th,.paper td{padding:4px 7px}
+  .paper th{font-size:11px}
+  .paper h3{margin:10px 0 4px;font-size:13px}
+  .paper .ph{margin-bottom:12px;padding-bottom:8px}
+  .paper h1{font-size:21px}
+  .paper .fine{font-size:10px;line-height:1.6}
+  .paper .steps{margin-bottom:8px;font-size:11px}
+  .paper .steps div{padding:5px 7px}
+  .wm{margin-bottom:6px}
 }
 @media (max-width:980px){
-  .grid{grid-template-columns:1fr}
-  .grid .res{position:static}
+  .grid,.agrid,.agrid.noexpl .side{grid-template-columns:1fr}
+  .grid .res,.agrid .side{position:static}
+  .mpick{grid-template-columns:1fr}
 }
 @media (max-width:640px){
   main{padding:14px 12px 60px}
@@ -159,6 +237,9 @@ table.st textarea{min-height:34px;font-size:12.5px}
   .paper .steps{grid-template-columns:1fr 1fr}
   table.cmp{font-size:12.5px}
   table.cmp .hide-sm{display:none}
+  .billfig .bf-row{flex-direction:column}
+  .bf-op{align-self:center}
+  .chapnav button{font-size:12px}
 }
 </style>
 </head>
@@ -170,7 +251,8 @@ table.st textarea{min-height:34px;font-size:12.5px}
   <nav><a href="#/" data-nav="list">案件一覧</a><a href="#/settings" data-nav="settings">係数・単価の設定</a><a href="#/help" data-nav="help">使い方</a></nav>
 </div></header>
 <main id="app"></main>
-<script src="calc.js"></script>
-<script src="app.js"></script>
+<script src="calc.js?v=20261207b"></script>
+<script src="chapters.js?v=20261207b"></script>
+<script src="app.js?v=20261207b"></script>
 </body>
 </html>
