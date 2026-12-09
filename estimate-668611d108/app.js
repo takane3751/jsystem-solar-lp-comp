@@ -102,7 +102,8 @@
       <div class="row" style="margin-top:18px">
         <button class="btn sm" id="bSample">サンプル案件を追加（提案資料のモデル店舗）</button>
         <span class="sp"></span>
-        <button class="btn sm" id="bExport">データを書き出す（JSON）</button>
+        <button class="btn sm" id="bCsv" title="Excel で開けます">一覧をExcel用に書き出す（CSV）</button>
+        <button class="btn sm" id="bExport">バックアップ（JSON）</button>
         <label class="btn sm">データを読み込む<input type="file" id="fImport" accept="application/json" hidden></label>
       </div>`;
     const draw = () => {
@@ -131,6 +132,7 @@
         memo: '提案資料「AiGlies+太陽光_提案書」のモデル店舗（年間500MWh・空調45%・屋根1,500㎡）を再現するためのサンプル。電気料金は単価25円/kWh＋基本料金になるよう逆算した値' });
       await Store.save(c); location.hash = '#/c/' + c.id;
     };
+    document.getElementById('bCsv').onclick = () => downloadCsv(all);
     document.getElementById('bExport').onclick = async () => {
       const data = { exportedAt: new Date().toISOString(), cases: await Store.list(), settings: SETTINGS };
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
@@ -280,6 +282,7 @@
         <span class="saved hide-share" id="saved"></span>
         <span class="sp"></span>
         <div class="seg hide-share" title="進め方の切り替え">${Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" class="${c.mode === k ? 'on' : ''}">${k} ${m.name}</button>`).join('')}</div>
+        <button class="btn sm hide-share" id="bShow" title="説明と概算結果だけを別のウィンドウに出します。Zoom ではそのウィンドウだけを共有">🖥 プレゼン用の画面</button>
         <button class="btn sm" id="bShare">${share ? '社内表示に戻す' : '画面共有モード'}</button>
         <a class="btn sm pri" href="#/p/${c.id}">お客様用の概算書（PDF）</a>
         <button class="btn sm hide-share" id="bDup">複製</button>
@@ -289,6 +292,7 @@
     $app.innerHTML = head + (c.mode === 'A' ? bodyA(c) : bodyBC(c));
     bindCase(c);
     drawRes(c); drawMini(c);
+    broadcast(c);
   }
 
   function bodyBC(c) {
@@ -372,8 +376,10 @@
       else if (d.meth) { c.selMethod = d.meth; drawRes(c); doSave(); }
       else if (d.combo) { c.selCombo = d.combo; drawRes(c); doSave(); }
       else if (d.cres) { sessionStorage.setItem('cres', '1'); drawRes(c); }
+      else if (d.x) { copyText(d.x === 'tsv' ? tsvSummary(c) : textSummary(c), b); }
       else if (d.goResult) { c.chapter = window.JChapters.findIndex(x => x.result); await saveNow(); renderCase(c); window.scrollTo(0, 0); }
     };
+    document.getElementById('bShow').onclick = () => openShow(c);
     document.getElementById('bShare').onclick = () => { sessionStorage.setItem('share', sessionStorage.getItem('share') === '1' ? '0' : '1'); renderCase(c); };
     document.getElementById('bDup').onclick = async () => { const d = newCase({ ...c, id: uid(), createdAt: new Date().toISOString(), company: c.company + '（複製）' }); await Store.save(d); location.hash = '#/c/' + d.id; };
     document.getElementById('bDel').onclick = async () => { if (confirm('「' + (c.company || '会社名未入力') + '」を削除します。元に戻せません。よろしいですか？')) { await Store.del(c.id); location.hash = '#/'; } };
@@ -393,6 +399,7 @@
   }
 
   function drawRes(c) {
+    if (!document.body.classList.contains('showmode')) broadcast(c);
     const el = document.getElementById('res'); if (!el) return;
     const r = J.calc(c, SETTINGS);
     if (c.mode === 'C' && sessionStorage.getItem('cres') !== '1') {
@@ -452,6 +459,7 @@
     el.innerHTML = `
       <div class="card">
         <div class="row" style="margin-bottom:10px"><h2 style="margin:0">概算の結果</h2><span class="sp"></span><span class="badge">現在の電気料金 ${man0(J.num(c.annualBill))}万円/年</span></div>
+        <div class="row hide-share copyrow"><span class="mini">別の書式へ</span><button class="btn sm" data-x="tsv" title="Excel にそのまま貼り付けられる形（金額は万円・範囲は2列）">📋 表をコピー（Excel用）</button><button class="btn sm" data-x="text" title="メールや Word に貼れる文章">📝 文章でコピー</button><a class="btn sm" href="#/p/${c.id}">📄 PDF（概算書）</a></div>
         ${temp ? `<div class="alert warn hide-share">係数・単価のうち <b>${temp}項目</b> が仮置き・未確認の値です（<a href="#/settings">設定を開く</a>）。J・システムの実際の単価に差し替えると精度が上がります。</div>` : ''}
         ${r.warn.map(w => `<div class="alert warn">${esc(w)}</div>`).join('')}
         <div class="row" style="margin-bottom:6px"><span class="mini">導入方式</span><div class="seg">${Object.entries(METHOD_LABEL).map(([k, l]) => `<button data-meth="${k}" class="${k === meth ? 'on' : ''}">${l}</button>`).join('')}</div></div>
@@ -503,7 +511,7 @@
     const mrow = (k, m) => !m ? `<tr><td>${METHOD_LABEL[k]}</td><td colspan="3" style="text-align:left" class="fine">太陽光を含む組み合わせが対象</td></tr>`
       : `<tr class="${k === (c.selMethod || 'buy') ? 'hl' : ''}"><td>${{ buy: '購入（自己所有）', ppa: 'オンサイトPPA', lease: 'リース' }[k]}</td><td>${m.init[1] ? range(m.init[0], m.init[1]) : '0'}</td><td>${man0(m.net1)}</td><td>${range(m.cum[0], m.cum[1])}</td></tr>`;
     $app.innerHTML = `
-      <div class="print-bar"><a class="btn sm" href="#/c/${c.id}">← 入力に戻る</a><span class="sp"></span><button class="btn sm pri" onclick="print()">印刷・PDFで保存</button></div>
+      <div class="print-bar"><a class="btn sm" href="#/c/${c.id}">← 入力に戻る</a><span class="sp"></span><button class="btn sm" id="pTsv">📋 表をコピー（Excel用）</button><button class="btn sm" id="pText">📝 文章でコピー</button><button class="btn sm pri" onclick="print()">印刷・PDFで保存</button></div>
       <div class="paper">
         <div class="ph"><div><p class="to">${esc(c.company || '')} 御中</p><h1>太陽光・省エネ設備 概算のご提案</h1></div>
           <div style="text-align:right"><img src="logo.png" alt="J・SYSTEM"><div class="fine" style="margin-top:6px">${fmtDate(c.meetDate) || fmtDate(today())}<br>J・システム株式会社${c.staff ? '<br>担当 ' + esc(c.staff) : ''}</div></div></div>
@@ -533,6 +541,8 @@
         ※ 補助金・税制の適用可否・公募状況は、ご提案時に最新の公式情報を確認します。</p>
         <p class="fine" style="margin-top:8px">J・システム株式会社　TEL 0120-79-5202（固定 0465-39-5202）</p>`}
       </div>`;
+    document.getElementById('pTsv').onclick = e => copyText(tsvSummary(c), e.target);
+    document.getElementById('pText').onclick = e => copyText(textSummary(c), e.target);
   }
 
   // ------------------------------------------------------------ 係数・単価の設定
@@ -593,6 +603,134 @@
       <div class="card"><h2>係数・単価</h2><p style="margin:0">施工単価や保守費、PPA の単価・リースの料率などは「係数・単価の設定」で変更できます。試作版では多くが仮の値です。J・システムの実際の単価に差し替えてからお客様にお出しください。</p></div>`;
   }
 
+  // ------------------------------------------------------------ プレゼン用の画面（別ウィンドウ）
+  // 入力する画面（手元）とは別のウィンドウに、説明と概算結果だけを大きく出す。Zoom ではこのウィンドウだけを共有する。
+  // 2つのウィンドウは同じブラウザの BroadcastChannel でつながり、章・説明の量・入力・導入方式の切り替えに自動でついてくる。
+  const BC = ('BroadcastChannel' in window) ? new BroadcastChannel('jsys-show') : null;
+  let presenting = null;   // 手元の画面で開いている案件
+  function broadcast(c) {
+    presenting = c;
+    if (!BC || !c || !c.mode) return;
+    const chs = window.JChapters, ch = chs[Math.max(0, Math.min(+c.chapter || 0, chs.length - 1))];
+    try { BC.postMessage({ type: 'state', id: c.id, c: JSON.parse(JSON.stringify(c)), lv: lvOf(ch.key) }); } catch (e) { }
+  }
+  if (BC) BC.onmessage = e => {
+    const d = e.data || {};
+    if (d.type === 'hello' && presenting && presenting.id === d.id) broadcast(presenting);
+    if (d.type === 'state' && showing && showing.id === d.id) { showing = d.c; showLv = d.lv; drawShow(); }
+  };
+  function openShow(c) {
+    const url = location.pathname + location.search + '#/show/' + c.id;
+    const w = window.open(url, 'jsys-show-' + c.id, 'width=1280,height=800');
+    if (!w) alert('プレゼン用の画面を開けませんでした。ブラウザのポップアップの設定を確認してください');
+  }
+
+  let showing = null, showLv = 'full';
+  async function viewShow(id) {
+    document.body.classList.add('showmode');
+    document.title = '概算のご提案 ｜ J・システム株式会社';
+    showing = await Store.get(id);
+    if (!showing) { $app.innerHTML = '<div class="card empty">案件が見つかりません</div>'; return; }
+    showLv = sessionStorage.getItem('lv') || 'full';
+    drawShow();
+    if (BC) BC.postMessage({ type: 'hello', id });
+  }
+  function drawShow() {
+    const c = showing; if (!c) return;
+    const chs = window.JChapters;
+    const i = Math.max(0, Math.min(+c.chapter || 0, chs.length - 1)), ch = chs[i];
+    $app.className = 'share show';
+    const head = `<div class="show-head">${c.company ? `<span>${esc(c.company)} 様</span>` : '<span></span>'}<span class="mini">太陽光・省エネ設備のご提案</span></div>`;
+    // A 以外（数字だけ・あとから記録）や概算結果の章では、お客様向けの概算結果を出す
+    if (c.mode !== 'A' || ch.result) {
+      $app.innerHTML = `<div class="show-wrap">${head}<h1 class="show-title"><span class="no">${c.mode === 'A' ? ch.no : '★'}</span>概算結果</h1>
+        ${c.mode === 'A' && showLv !== 'off' ? `<p class="lead">${esc(ch.lead)}</p>` : ''}<div class="res wide" id="res"></div></div>`;
+      const keep = sessionStorage.getItem('cres'); sessionStorage.setItem('cres', '1');
+      drawRes(c);
+      if (keep === null) sessionStorage.removeItem('cres');
+      return;
+    }
+    const body = showLv === 'full' ? `<div class="body">${ch.full}</div>`
+      : showLv === 'pts' ? `<ul class="pts">${ch.pts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '';
+    $app.innerHTML = `<div class="show-wrap">${head}
+      <div class="show-prog">${chs.map((x, j) => `<span class="${j === i ? 'on' : j < i ? 'past' : ''}">${x.no} ${esc(x.title)}</span>`).join('')}</div>
+      <h1 class="show-title"><span class="no">${ch.no}</span>${esc(ch.title)}</h1>
+      <p class="lead">${esc(ch.lead)}</p>${body}</div>`;
+    $app.querySelectorAll('[data-copy]').forEach(b => b.remove());
+  }
+
+  // ------------------------------------------------------------ 書き出し（コピー・CSV）
+  // 別の書式（Excel・Word・メール）に貼り付けるため。金額は「万円」、範囲は下限・上限の2列に分ける。
+  const M = v => v === null || v === undefined || !isFinite(v) ? '' : Math.round(v / 1e4);
+  const Y = v => v === null || v === undefined || !isFinite(v) ? '' : Math.round(v * 10) / 10;
+  const METHOD_NAME = { buy: '購入（自己所有）', ppa: 'オンサイトPPA', lease: 'リース' };
+  function exportData(c) {
+    const r = J.calc(c, SETTINGS);
+    if (!r.ready) return null;
+    const av = r.combos.filter(x => x.available);
+    const sel = av.find(x => x.key === c.selCombo) || av.slice(-1)[0];
+    const pat = (J.PATTERN_OPTIONS.find(p => p.key === c.pattern) || {}).label || '';
+    const cond = [
+      ['年間の使用電力量（kWh）', J.num(c.annualKwh)], ['年間の電気料金（円）', J.num(c.annualBill)], ['契約電力（kW）', J.num(c.contractKw) ?? ''],
+      ['稼働時間帯', pat], ['屋根の種類', c.roofType || ''], ['屋根の設置想定面積（㎡）', J.num(c.roofArea) ?? ''],
+      ['太陽光の容量（想定・kW）', r.pvKw || ''], ['空調の室外機（台）', J.num(c.acUnits) ?? ''], ['補助金・税制の想定（円）', J.num(c.subsidy) ?? ''],
+    ];
+    return { r, av, sel, cond };
+  }
+  function tsvSummary(c) {
+    const d = exportData(c); if (!d) return null;
+    const { r, av, sel, cond } = d, L = [];
+    const row = a => L.push(a.map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t'));
+    row(['会社名', c.company || '']); row(['ヒアリング日', fmtDate(c.meetDate)]); row(['担当', c.staff || '']); row([]);
+    row(['前提とした条件']); cond.forEach(row); row([]);
+    row([`組み合わせごとの概算（購入の場合・金額は万円）`]);
+    row(['組み合わせ', '電気料金の削減（年）', '削減の幅・下限', '削減の幅・上限', '初期費用・下限', '初期費用・上限', 'ランニング（年）', '回収年数・下限', '回収年数・上限', `${r.years}年の累計効果・下限`, `${r.years}年の累計効果・上限`, 'CO2削減（t/年）']);
+    av.forEach(x => { const t = x.std; row([x.name, M(t.save), x.low ? M(x.low.save) : '', x.high ? M(x.high.save) : '', M(t.initLow), M(t.initHigh), M(t.running), Y(t.paybackLow), Y(t.paybackHigh), M(t.cumLow), M(t.cumHigh), Math.round(t.co2)]); });
+    row([]);
+    row([`導入方式の比較（${sel.name}・金額は万円）`]);
+    row(['導入方式', '初期費用・下限', '初期費用・上限', '実質の効果（1年目）', `${r.years}年の累計効果・下限`, `${r.years}年の累計効果・上限`]);
+    ['buy', 'ppa', 'lease'].forEach(k => { const m = sel.methods[k]; if (m) row([METHOD_NAME[k], M(m.init[0]), M(m.init[1]), M(m.net1), M(m.cum[0]), M(m.cum[1])]); else row([METHOD_NAME[k], '対象外（太陽光を含む組み合わせが対象）']); });
+    return L.join('\n');
+  }
+  function textSummary(c) {
+    const d = exportData(c); if (!d) return null;
+    const { r, av, sel, cond } = d;
+    const rg = (a, b) => range(a, b) + '万円';
+    const L = [`【概算のご提案】${c.company || ''} 御中`, `${fmtDate(c.meetDate) || fmtDate(today())}　J・システム株式会社${c.staff ? '　担当 ' + c.staff : ''}`, '', '■ 前提とした条件'];
+    cond.forEach(([k, v]) => { if (v !== '' && v !== null) L.push(`・${k.replace(/（.+?）$/, '')}：${typeof v === 'number' ? v.toLocaleString('ja-JP') + (k.match(/（(.+?)）$/) ? ' ' + k.match(/（(.+?)）$/)[1].replace('想定・', '') : '') : v}`); });
+    L.push('', '■ 組み合わせごとの概算（購入の場合）');
+    av.forEach(x => { const t = x.std; L.push(`・${x.name}：電気料金の削減 ${man0(t.save)}万円/年${x.low ? `（幅 ${man0(x.low.save)}〜${man0(x.high.save)}万円）` : ''}、初期費用 ${rg(t.initLow, t.initHigh)}、回収 ${yrs(t.paybackLow, t.paybackHigh)}、${r.years}年の累計効果 ${rg(t.cumLow, t.cumHigh)}`); });
+    L.push('', `■ 導入方式の比較（${sel.name}）`);
+    ['buy', 'ppa', 'lease'].forEach(k => { const m = sel.methods[k]; L.push(m ? `・${METHOD_NAME[k]}：初期費用 ${m.init[1] ? rg(m.init[0], m.init[1]) + (k === 'ppa' ? '（Ai-Glies・ポリウレアの購入分）' : '') : '0円'}、実質の効果（1年目） ${man0(m.net1)}万円、${r.years}年の累計効果 ${rg(m.cum[0], m.cum[1])}` : `・${METHOD_NAME[k]}：太陽光を含む組み合わせが対象`); });
+    if (c.customerNote) L.push('', '■ 担当より', c.customerNote);
+    L.push('', '※ 本概算は電気料金請求書とヒアリング内容をもとにした目安です。正式な金額は、30分値データと現地調査のうえでお見積りいたします。',
+      '※ PPA・リースの条件は事業者・契約により異なります。補助金・税制の適用可否は最新の公式情報で確認します。');
+    if (r.tempKeys.length) L.push('※ 試作版：単価に仮の値を含みます。');
+    return L.join('\n');
+  }
+  async function copyText(t, btn) {
+    if (!t) { alert('年間の使用電力量と電気料金を入れると、コピーできます'); return; }
+    try { await navigator.clipboard.writeText(t); }
+    catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    if (btn) { const o = btn.textContent; btn.textContent = 'コピーしました'; setTimeout(() => { btn.textContent = o; }, 1800); }
+  }
+  function downloadCsv(cases) {
+    const head = ['会社名', 'ご担当者', 'ステータス', '進め方', 'ヒアリングの経路', 'J・システム担当', 'ヒアリング日', '次回の予定', '現地調査', '見積り提示の面談',
+      '年間の使用電力量（kWh）', '年間の電気料金（円）', '契約電力（kW）', '屋根面積（㎡）', '室外機（台）', '太陽光の容量（kW）',
+      ...J.COMBOS.flatMap(x => [`${x.name}：削減（万円/年）`, `${x.name}：初期費用・下限（万円）`, `${x.name}：初期費用・上限（万円）`]), '詳しく見たい組み合わせ', '導入方式'];
+    const q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const rows = cases.map(c => {
+      const r = J.calc(c, SETTINGS);
+      const cmb = J.COMBOS.flatMap(x => { const y = r.ready && r.combos.find(z => z.key === x.key); return y && y.available ? [M(y.std.save), M(y.std.initLow), M(y.std.initHigh)] : ['', '', '']; });
+      return [c.company, c.person, c.status, c.mode ? MODES[c.mode].name : '', c.channel, c.staff, c.meetDate, c.nextDate, c.surveyDate, c.quoteMeetDate,
+        c.annualKwh, c.annualBill, c.contractKw, c.roofArea, c.acUnits, r.ready ? r.pvKw : '', ...cmb,
+        (J.COMBOS.find(x => x.key === c.selCombo) || {}).name || '', METHOD_NAME[c.selMethod] || ''];
+    });
+    const csv = '﻿' + [head, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = '概算シート_案件一覧_' + today() + '.csv'; a.click();
+  }
+
   // ------------------------------------------------------------ ルーティング
   async function route() {
     const h = location.hash || '#/';
@@ -600,6 +738,8 @@
     $app.oninput = null;
     $app.onclick = null;
     let m;
+    if ((m = h.match(/^#\/show\/(.+)$/))) return viewShow(m[1]);
+    document.body.classList.remove('showmode'); showing = null;
     if ((m = h.match(/^#\/c\/(.+)$/))) return viewCase(m[1]);
     if ((m = h.match(/^#\/p\/(.+)$/))) return viewPaper(m[1]);
     if (h === '#/settings') return viewSettings();
